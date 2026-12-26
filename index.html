@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ragnarok Chronicles — Браузерная RPG</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game-root">
+
+    <!-- ============ Лобби: вход / регистрация / выбор персонажа ============ -->
+    <div id="lobby-screen">
+      <div class="lobby-logo">RAGNAROK<br><span>CHRONICLES</span></div>
+
+      <!-- Панель входа -->
+      <div id="lobby-auth" class="lobby-panel">
+        <div class="lobby-title">Вход в мир</div>
+        <input id="login-user" type="text" placeholder="Логин" maxlength="16" autocomplete="username">
+        <input id="login-pass" type="password" placeholder="Пароль" maxlength="64" autocomplete="current-password">
+        <div class="lobby-buttons">
+          <button id="btn-login" class="ro-btn">Войти</button>
+          <button id="btn-register" class="ro-btn ro-btn-alt">Регистрация</button>
+        </div>
+        <div id="lobby-error" class="lobby-error hidden"></div>
+        <div class="lobby-hint">Аккаунты хранятся на игровом сервере.<br>Запустите сервер: <b>node server/server.js</b></div>
+      </div>
+
+      <!-- Панель выбора персонажа -->
+      <div id="lobby-chars" class="lobby-panel hidden">
+        <div class="lobby-title">Выбор персонажа <span id="lobby-account" class="lobby-account"></span></div>
+        <div id="char-list"></div>
+        <div id="char-create" class="hidden">
+          <input id="new-char-name" type="text" placeholder="Имя персонажа (3-14 символов)" maxlength="14">
+          <div class="lobby-buttons">
+            <button id="btn-create-char" class="ro-btn">Создать</button>
+            <button id="btn-cancel-create" class="ro-btn ro-btn-alt">Отмена</button>
+          </div>
+        </div>
+        <div class="lobby-buttons">
+          <button id="btn-new-char" class="ro-btn">Новый персонаж</button>
+          <button id="btn-logout" class="ro-btn ro-btn-alt">Выйти</button>
+        </div>
+        <div id="lobby-error2" class="lobby-error hidden"></div>
+      </div>
+    </div>
+
+    <!-- Загрузочный экран -->
+    <div id="loading-screen" class="hidden">
+      <div class="loading-logo">RAGNAROK<br><span>CHRONICLES</span></div>
+      <div class="loading-bar"><div id="loading-fill"></div></div>
+      <div class="loading-tip" id="loading-tip">Загрузка мира...</div>
+    </div>
+
+    <!-- Игровой холст -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+
+      <!-- Панель персонажа (слева сверху): жизнь, мана и опыт вместе -->
+      <div id="char-panel">
+        <div class="char-portrait" id="char-portrait">🧝</div>
+        <div class="char-info">
+          <div class="char-name"><span id="char-name">Герой</span> <span class="char-job" id="char-job">Мечник</span></div>
+          <div class="char-level">Уровень <span id="char-level">1</span></div>
+          <div class="bar-wrap hp-bar">
+            <div class="bar-fill" id="hp-fill"></div>
+            <div class="bar-label" id="hp-label">100 / 100</div>
+          </div>
+          <div class="bar-wrap sp-bar">
+            <div class="bar-fill" id="sp-fill"></div>
+            <div class="bar-label" id="sp-label">30 / 30</div>
+          </div>
+          <div class="bar-wrap exp-bar">
+            <div class="bar-fill" id="exp-fill"></div>
+            <div class="bar-label" id="exp-label">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Название карты -->
+      <div id="map-name"></div>
+
+      <!-- Миникарта -->
+      <canvas id="minimap" width="160" height="160"></canvas>
+      <div id="minimap-coords"></div>
+      <div id="minimap-info">
+        <span id="minimap-time" title="Игровое время и время суток"></span>
+      </div>
+
+      <!-- Хотбар -->
+      <div id="hotbar">
+        <div class="hotbar-slot" data-slot="0"><span class="key">1</span><span class="icon"></span><span class="count"></span></div>
+        <div class="hotbar-slot" data-slot="1"><span class="key">2</span><span class="icon"></span><span class="count"></span></div>
+        <div class="hotbar-slot" data-slot="2"><span class="key">3</span><span class="icon"></span><span class="count"></span></div>
+        <div class="hotbar-slot" data-slot="3"><span class="key">4</span><span class="icon"></span><span class="count"></span></div>
+        <div class="hotbar-slot" data-slot="4"><span class="key">5</span><span class="icon"></span><span class="count"></span></div>
+      </div>
+
+      <!-- Кнопки окон -->
+      <div id="window-buttons">
+        <button data-win="inventory-window" title="Сумка (I)">🎒</button>
+        <button data-win="status-window" title="Персонаж (C)">📜</button>
+        <button data-win="skill-window" title="Умения (K)">✨</button>
+        <button data-win="quest-window" title="Задания (J)">❗</button>
+        <button data-win="craft-window" title="Крафт (B)">🔨</button>
+        <button data-win="mail-window" id="btn-mail" title="Почта">✉️</button>
+        <button id="btn-autobot" title="Авто-охота (авто-бот)">🤖</button>
+      </div>
+    </div>
+
+    <!-- ============ Чат (слева, перетаскиваемый, прозрачный) ============ -->
+    <div id="chat-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>Чат <span class="chat-settings-btn" id="chat-settings-btn" title="Настройки чата">⚙</span><button class="window-close" data-close="chat-window">✕</button></div>
+      <div id="chat-settings" class="hidden">
+        <div class="chat-setting-title">Показывать в чате:</div>
+        <label><input type="checkbox" data-chat-filter="system" checked> Система</label>
+        <label><input type="checkbox" data-chat-filter="combat" checked> Бой</label>
+        <label><input type="checkbox" data-chat-filter="loot" checked> Добыча</label>
+        <label><input type="checkbox" data-chat-filter="info" checked> Подсказки</label>
+        <label><input type="checkbox" data-chat-filter="player" checked> Игроки</label>
+      </div>
+      <div id="chat-messages"></div>
+      <div id="chat-input-row">
+        <input id="chat-input" type="text" placeholder="Написать в чат... (Enter)" maxlength="200">
+      </div>
+    </div>
+
+    <!-- ============ Окно сумки ============ -->
+    <div id="inventory-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>Сумка <button id="inv-sort-btn" class="window-title-btn" title="Сортировать сумку">⇅</button><button class="window-close" data-close="inventory-window">✕</button></div>
+      <div class="window-body">
+        <!-- Слоты экипировки -->
+        <div id="equip-slots">
+          <div class="equip-slot" data-equip="weapon" title="Оружие"><span class="equip-label">Оружие</span><span class="equip-icon"></span></div>
+          <div class="equip-slot" data-equip="shield" title="Щит"><span class="equip-label">Щит</span><span class="equip-icon"></span></div>
+          <div class="equip-slot" data-equip="helmet" title="Шлем"><span class="equip-label">Шлем</span><span class="equip-icon"></span></div>
+          <div class="equip-slot" data-equip="armor" title="Броня"><span class="equip-label">Броня</span><span class="equip-icon"></span></div>
+          <div class="equip-slot" data-equip="gloves" title="Перчатки"><span class="equip-label">Перчатки</span><span class="equip-icon"></span></div>
+          <div class="equip-slot" data-equip="boots" title="Ботинки"><span class="equip-label">Ботинки</span><span class="equip-icon"></span></div>
+          <div class="equip-slot" data-equip="necklace" title="Ожерелье"><span class="equip-label">Ожерелье</span><span class="equip-icon"></span></div>
+          <div class="equip-slot" data-equip="ring1" title="Кольцо I"><span class="equip-label">Кольцо I</span><span class="equip-icon"></span></div>
+          <div class="equip-slot" data-equip="ring2" title="Кольцо II"><span class="equip-label">Кольцо II</span><span class="equip-icon"></span></div>
+          <div class="equip-slot" data-equip="earring1" title="Серьга I"><span class="equip-label">Серьга I</span><span class="equip-icon"></span></div>
+          <div class="equip-slot" data-equip="earring2" title="Серьга II"><span class="equip-label">Серьга II</span><span class="equip-icon"></span></div>
+          <div class="equip-slot" data-equip="accessory" title="Талисман"><span class="equip-label">Талисман</span><span class="equip-icon"></span></div>
+        </div>
+        <div id="inventory-grid"></div>
+        <div class="inv-bottom">
+          <div id="inventory-stats">
+            <div>Вес: <span id="weight-label">0 / 1000</span></div>
+            <div>Зеньи: <span id="zeny-label">0</span> z</div>
+          </div>
+          <div id="inventory-trash" title="Перетащите предмет сюда, чтобы выбросить">🗑️</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ Окно персонажа ============ -->
+    <div id="status-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>Персонаж <button class="window-close" data-close="status-window">✕</button></div>
+      <div class="window-body">
+        <div class="stat-row"><span>Уровень</span><b id="stat-level">1</b></div>
+        <div class="stat-row"><span>Профессия</span><b id="stat-class">Мечник</b></div>
+        <div class="stat-row"><span>Сила (STR)</span><b id="stat-str">9</b></div>
+        <div class="stat-row"><span>Ловкость (AGI)</span><b id="stat-agi">8</b></div>
+        <div class="stat-row"><span>Витализ (VIT)</span><b id="stat-vit">7</b></div>
+        <div class="stat-row"><span>Интеллект (INT)</span><b id="stat-int">5</b></div>
+        <div class="stat-row"><span>Атака</span><b id="stat-atk">12</b></div>
+        <div class="stat-row"><span>Защита</span><b id="stat-def">3</b></div>
+        <div class="stat-row"><span>Опыт до след.</span><b id="stat-exp">100</b></div>
+        <div class="stat-row"><span>Зеньи</span><b id="stat-zeny">0 z</b></div>
+      </div>
+    </div>
+
+    <!-- ============ Окно умений ============ -->
+    <div id="skill-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>Умения <button class="window-close" data-close="skill-window">✕</button></div>
+      <div class="window-body">
+        <div id="skill-list"></div>
+        <div class="window-hint">Перетащите умение на хотбар или нажмите для применения.</div>
+      </div>
+    </div>
+
+    <!-- ============ Окно магазина ============ -->
+    <div id="shop-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag><span id="shop-title">Магазин</span> <button class="window-close" data-close="shop-window">✕</button></div>
+      <div class="window-body">
+        <div class="shop-tabs">
+          <button id="shop-tab-buy" class="shop-tab active">Купить</button>
+          <button id="shop-tab-sell" class="shop-tab">Продать</button>
+        </div>
+        <div id="shop-items"></div>
+        <div id="inventory-stats-shop" class="shop-zeny">Зеньи: <span id="shop-zeny-label">0</span> z</div>
+      </div>
+    </div>
+
+    <!-- ============ Окно заданий ============ -->
+    <div id="quest-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>Задания <button class="window-close" data-close="quest-window">✕</button></div>
+      <div class="window-body">
+        <div id="quest-list"></div>
+      </div>
+    </div>
+
+    <!-- ============ Окно крафта ============ -->
+    <div id="craft-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>Крафт <button class="window-close" data-close="craft-window">✕</button></div>
+      <div class="window-body">
+        <div id="craft-zeny" class="shop-zeny">Зеньи: <span id="craft-zeny-label">0</span> z</div>
+        <div id="craft-list"></div>
+        <div class="window-hint">Материалы: собирайте на картах и добывайте из мобов. Кузнец в Пронтере подскажет рецепты.</div>
+      </div>
+    </div>
+
+    <!-- ============ Диалог с NPC ============ -->
+    <div id="npc-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag><span id="npc-title">NPC</span> <button class="window-close" data-close="npc-window">✕</button></div>
+      <div class="window-body">
+        <div class="npc-dialog-row">
+          <div class="npc-avatar" id="npc-avatar">🧔</div>
+          <div class="npc-text" id="npc-text">...</div>
+        </div>
+        <div id="npc-buttons" class="lobby-buttons"></div>
+      </div>
+    </div>
+
+    <!-- ============ Окно цели (сверху по центру) ============ -->
+    <div id="target-window" class="game-window hidden">
+      <div class="tw-head">
+        <span id="tw-name" class="tw-name">Цель</span>
+        <span id="tw-level" class="tw-level"></span>
+        <button id="tw-close" class="window-close" data-close="target-window" title="Закрыть (цель атаки сохраняется)">✕</button>
+      </div>
+      <div class="tw-body">
+        <div class="bar-wrap tw-hp-bar">
+          <div class="bar-fill" id="tw-hp-fill"></div>
+          <div class="bar-label" id="tw-hp-label"></div>
+        </div>
+        <div class="bar-wrap tw-sp-bar" id="tw-sp-wrap">
+          <div class="bar-fill" id="tw-sp-fill"></div>
+          <div class="bar-label" id="tw-sp-label"></div>
+        </div>
+        <!-- Меню для другого игрока: группа и торговля -->
+        <div id="tw-player-actions" class="tw-actions hidden">
+          <button id="tw-party-btn" class="ro-btn">🤝 Предложить группу</button>
+          <button id="tw-trade-btn" class="ro-btn">⚖️ Торговля</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ Окно авто-бота ============ -->
+    <div id="bot-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>🤖 Авто-охота <button class="window-close" data-close="bot-window">✕</button></div>
+      <div class="window-body">
+        <div class="bot-status-row">
+          <span>Статус:</span>
+          <b id="bot-status" class="bot-status">выключен</b>
+          <button id="bot-toggle" class="ro-btn">Включить</button>
+        </div>
+        <div class="stat-row"><span>Радиус охоты (px)</span><input id="bot-radius" type="number" min="80" max="900" step="20" value="300"></div>
+        <div class="stat-row"><label><input id="bot-potion" type="checkbox" checked> Авто-зелье при низком HP</label></div>
+        <div class="stat-row"><span>Порог зелья, % HP</span><input id="bot-potion-pct" type="number" min="5" max="95" step="5" value="50"></div>
+        <div class="bot-skills-title">Умения в авто-режиме:</div>
+        <div id="bot-skill-list"></div>
+        <div class="window-hint">Бот сам ищет ближайшего монстра в радиусе, атакует, Uses умения по расписанию и пьёт зелья.</div>
+      </div>
+    </div>
+
+    <!-- ============ Окно группы ============ -->
+    <div id="party-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>🤝 Группа <span id="party-count" class="party-count">1 / 7</span><span class="chat-settings-btn" id="party-settings-btn" title="Настройки группы (только лидер)">⚙</span><button class="window-close" data-close="party-window">✕</button></div>
+      <div class="window-body">
+        <div id="party-settings" class="hidden">
+          <div class="party-set-title">Приоритет дропа:</div>
+          <label><input type="radio" name="party-drop" value="random"> Рандомно</label>
+          <label><input type="radio" name="party-drop" value="killer"> Тому, кто добил</label>
+          <label><input type="radio" name="party-drop" value="leader"> Лидеру</label>
+          <label><input type="radio" name="party-drop" value="round"> По очереди</label>
+          <div class="party-set-title">Передача лидерства:</div>
+          <select id="party-transfer-select"></select>
+          <button id="party-transfer-btn" class="ro-btn">Передать лидерство</button>
+          <div class="window-hint">Опыт всегда получают все члены группы.</div>
+        </div>
+        <div id="party-members"></div>
+        <button id="party-leave" class="ro-btn ro-btn-alt">Покинуть группу</button>
+      </div>
+    </div>
+
+    <!-- ============ Окно склада ============ -->
+    <div id="storage-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>🏦 Склад <button class="window-close" data-close="storage-window">✕</button></div>
+      <div class="window-body">
+        <div class="storage-hint" id="storage-hint">Вклад: 10 zеньи за предмет. Снятие — бесплатно.</div>
+        <div class="storage-cols">
+          <div class="storage-col">
+            <div class="trade-col-title">Сумка</div>
+            <div id="storage-inv" class="trade-list"></div>
+          </div>
+          <div class="storage-col">
+            <div class="trade-col-title">Склад</div>
+            <div id="storage-list" class="trade-list"></div>
+          </div>
+        </div>
+        <div id="storage-zeny" class="window-hint"></div>
+      </div>
+    </div>
+
+    <!-- ============ Окно почты ============ -->
+    <div id="mail-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>✉️ Почта <button class="window-close" data-close="mail-window">✕</button></div>
+      <div class="window-body">
+        <div class="mail-tabs">
+          <button id="mail-tab-inbox" class="ro-btn ro-btn-sm active">Входящие</button>
+          <button id="mail-tab-send" class="ro-btn ro-btn-sm">Написать</button>
+        </div>
+        <div id="mail-inbox">
+          <div id="mail-list" class="mail-list"></div>
+        </div>
+        <div id="mail-send" class="hidden">
+          <div class="stat-row"><span>Кому</span><input id="mail-to" type="text" maxlength="24" placeholder="Имя персонажа"></div>
+          <div class="stat-row"><span>Зеньи</span><input id="mail-zeny" type="number" min="0" step="100" value="0"></div>
+          <div class="stat-row mail-items-row"><span>Предметы</span><div id="mail-items" class="mail-items-hint">Кликайте по предметам в сумке (до 10 шт.)</div></div>
+          <div id="mail-items-list" class="trade-list"></div>
+          <textarea id="mail-text" maxlength="300" placeholder="Текст письма (до 300 символов, бесплатно)"></textarea>
+          <div class="mail-fee-row">
+            <span id="mail-fee-hint">Текст — бесплатно.</span>
+            <button id="mail-send-btn" class="ro-btn">📨 Отправить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ Окно аукциона ============ -->
+    <div id="auction-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>🏛 Аукцион <button class="window-close" data-close="auction-window">✕</button></div>
+      <div class="window-body">
+        <div class="auction-top">
+          <select id="auction-cat"></select>
+          <input id="auction-search" type="text" placeholder="Поиск по названию...">
+          <select id="auction-sort">
+            <option value="price_asc">Цена ↑</option>
+            <option value="price_desc">Цена ↓</option>
+            <option value="lvl_asc">Уровень ↑</option>
+            <option value="lvl_desc">Уровень ↓</option>
+          </select>
+        </div>
+        <div id="auction-lots" class="auction-lots"></div>
+        <div class="auction-tabs">
+          <button id="auction-tab-buy" class="ro-btn ro-btn-sm active">Покупка</button>
+          <button id="auction-tab-sell" class="ro-btn ro-btn-sm">Продать</button>
+        </div>
+        <div id="auction-sell" class="hidden">
+          <div class="stat-row"><span>Предмет</span><select id="auction-sell-item"></select></div>
+          <div class="stat-row"><span>Цена (z)</span><input id="auction-sell-price" type="number" min="1" step="10" value="100"></div>
+          <div class="stat-row"><span>Срок</span>
+            <select id="auction-sell-days">
+              <option value="1">1 день — сбор 50 z</option>
+              <option value="3">3 дня — сбор 120 z</option>
+              <option value="7">7 дней — сбор 250 z</option>
+            </select>
+          </div>
+          <div class="window-hint">Комиссия аукциона 10% от цены. Непроданный предмет вернётся продавцу почтой.</div>
+          <button id="auction-sell-btn" class="ro-btn">🏷 Выставить на аукцион</button>
+        </div>
+        <div id="auction-my" class="hidden">
+          <div class="trade-col-title">Мои лоты</div>
+          <div id="auction-my-list" class="trade-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ Окно торговли ============ -->
+    <div id="trade-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>⚖️ Торговля с <span id="trade-partner">…</span> <button class="window-close" data-close="trade-window">✕</button></div>
+      <div class="window-body">
+        <div class="trade-cols">
+          <div class="trade-col">
+            <div class="trade-col-title">Вы предлагаете</div>
+            <div id="trade-my-list" class="trade-list"></div>
+            <div class="trade-zeny">Зеньи: <input id="trade-my-zeny" type="number" min="0" step="10" value="0"></div>
+          </div>
+          <div class="trade-col">
+            <div class="trade-col-title">Он предлагает</div>
+            <div id="trade-their-list" class="trade-list"></div>
+            <div class="trade-zeny">Зеньи: <span id="trade-their-zeny">0</span></div>
+          </div>
+        </div>
+        <div id="trade-inv-hint" class="window-hint">Кликайте по предметам в сумке, чтобы добавить их в предложение.</div>
+        <div class="trade-buttons">
+          <button id="trade-accept" class="ro-btn">✅ Принять</button>
+          <button id="trade-cancel" class="ro-btn ro-btn-alt">✕ Отменить</button>
+        </div>
+        <div id="trade-status" class="trade-status">Обменяйтесь предложениями и нажмите «Принять».</div>
+      </div>
+    </div>
+
+    <!-- ============ Подтверждение (приглашение в группу) ============ -->
+    <div id="confirm-window" class="game-window hidden">
+      <div class="window-title">Подтверждение</div>
+      <div class="window-body">
+        <div id="confirm-text" class="confirm-text"></div>
+        <div class="lobby-buttons">
+          <button id="confirm-yes" class="ro-btn">Да</button>
+          <button id="confirm-no" class="ro-btn ro-btn-alt">Нет</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Экран смерти -->
+    <div id="death-screen" class="hidden">
+      <div class="death-text">Вы пали в бою...</div>
+      <button id="respawn-btn">Воскреснуть</button>
+    </div>
+
+    <!-- Уровень повышен -->
+    <div id="levelup-banner" class="hidden">★ УРОВЕНЬ ПОВЫШЕН! ★</div>
+
+    <!-- Тултип предмета -->
+    <div id="tooltip" class="hidden"></div>
+
+    <!-- Esc-меню -->
+    <div id="esc-menu" class="hidden">
+      <h2>⚔ Ragnarok</h2>
+      <button class="esc-btn" id="esc-options">⚙ Опции</button>
+      <button class="esc-btn" id="esc-help">❓ Помощь</button>
+      <button class="esc-btn danger" id="esc-save-exit">💾 Сохранить и выйти</button>
+      <div class="esc-hint">Нажмите <span class="kbd">Esc</span>, чтобы закрыть меню</div>
+    </div>
+
+    <!-- Помощь -->
+    <div id="help-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>❓ Помощь <button class="window-close" data-close="help-window">✕</button></div>
+      <div class="window-body" id="help-body"></div>
+    </div>
+
+    <!-- Заточка -->
+    <div id="enchant-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>🔨 Заточка <button class="window-close" data-close="enchant-window">✕</button></div>
+      <div class="window-body" id="enchant-body"></div>
+    </div>
+
+    <!-- Опции -->
+    <div id="options-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>⚙ Опции <button class="window-close" data-close="options-window">✕</button></div>
+      <div class="window-body" id="options-body"></div>
+    </div>
+
+    <!-- Продажа количества -->
+    <div id="sell-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>💰 Сколько продать? <button class="window-close" data-close="sell-window">✕</button></div>
+      <div class="window-body">
+        <div id="sell-info" class="sell-info"></div>
+        <div class="stat-row"><span>Количество</span><input id="sell-count" type="number" min="1" value="1"></div>
+        <div class="sell-quick">
+          <button class="ro-btn" id="sell-btn-1">×1</button>
+          <button class="ro-btn" id="sell-btn-10">×10</button>
+          <button class="ro-btn" id="sell-btn-half">½</button>
+          <button class="ro-btn" id="sell-btn-max">Всё</button>
+        </div>
+        <div class="sell-actions">
+          <button class="ro-btn sell-confirm" id="sell-confirm">Продать</button>
+          <button class="ro-btn" id="sell-cancel">Отмена</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Удаление количества -->
+    <div id="delete-window" class="game-window draggable hidden">
+      <div class="window-title" data-drag>🗑️ Сколько выбросить? <button class="window-close" data-close="delete-window">✕</button></div>
+      <div class="window-body">
+        <div id="delete-info" class="sell-info"></div>
+        <div class="stat-row"><span>Количество</span><input id="delete-count" type="number" min="1" value="1"></div>
+        <div class="sell-quick">
+          <button class="ro-btn" id="delete-btn-1">×1</button>
+          <button class="ro-btn" id="delete-btn-10">×10</button>
+          <button class="ro-btn" id="delete-btn-half">½</button>
+          <button class="ro-btn" id="delete-btn-max">Всё</button>
+        </div>
+        <div class="sell-actions">
+          <button class="ro-btn sell-confirm" id="delete-confirm">Выбросить</button>
+          <button class="ro-btn" id="delete-cancel">Отмена</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="js/game-data.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/entity.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/monster.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/systems.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

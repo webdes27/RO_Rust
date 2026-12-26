@@ -1,0 +1,1030 @@
+/* ============ Ragnarok Chronicles — стили ============ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #0a0812;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  color: #e8e2d0;
+  user-select: none;
+}
+
+#game-root { position: relative; width: 100%; height: 100%; }
+
+.hidden { display: none !important; }
+
+#game-canvas {
+  position: absolute; inset: 0;
+  display: block;
+  cursor: pointer;
+}
+
+/* ================= Лобби ================= */
+#lobby-screen, #loading-screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 22px;
+  background: radial-gradient(ellipse at 50% 30%, #2a2140 0%, #0a0812 70%);
+  z-index: 100;
+}
+
+.lobby-logo, .loading-logo {
+  font-size: 52px; font-weight: 900;
+  text-align: center; line-height: 1;
+  letter-spacing: 6px;
+  color: #ffe27a;
+  text-shadow: 0 0 24px rgba(255, 200, 60, 0.5), 0 3px 0 #7a5a10;
+}
+.lobby-logo span, .loading-logo span {
+  font-size: 22px; letter-spacing: 12px; color: #b8a8d8;
+}
+
+.lobby-panel {
+  width: 380px;
+  background: linear-gradient(180deg, #241c38 0%, #1a1428 100%);
+  border: 2px solid #4a3c6b;
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+}
+
+.lobby-title {
+  font-size: 20px; font-weight: 700; color: #ffe27a;
+  margin-bottom: 14px; text-align: center;
+}
+.lobby-account { font-size: 13px; color: #8f84a8; font-weight: 400; }
+
+.lobby-panel input[type="text"], .lobby-panel input[type="password"] {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  background: #120d1e;
+  border: 1px solid #4a3c6b;
+  border-radius: 6px;
+  color: #e8e2d0;
+  font-size: 15px;
+  outline: none;
+}
+.lobby-panel input:focus { border-color: #ffe27a; }
+
+.lobby-buttons { display: flex; gap: 10px; margin-top: 6px; }
+.lobby-buttons .ro-btn { flex: 1; }
+
+.lobby-error {
+  margin-top: 10px; padding: 8px;
+  background: rgba(200, 60, 60, 0.15);
+  border: 1px solid #a04040;
+  border-radius: 6px;
+  color: #ff8f8f; font-size: 13px; text-align: center;
+}
+
+.lobby-hint {
+  margin-top: 14px; font-size: 12px; color: #776b94;
+  text-align: center; line-height: 1.5;
+}
+
+.ro-btn {
+  padding: 9px 16px;
+  background: linear-gradient(180deg, #5a4a8b 0%, #453769 100%);
+  border: 1px solid #6b5aa8;
+  border-radius: 6px;
+  color: #fff; font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.1s;
+}
+.ro-btn:hover { filter: brightness(1.2); }
+.ro-btn:disabled { opacity: 0.4; cursor: default; filter: none; }
+.ro-btn-alt { background: linear-gradient(180deg, #3a3350 0%, #2b2640 100%); border-color: #55496f; }
+
+/* Список персонажей */
+#char-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; max-height: 320px; overflow-y: auto; }
+.char-empty { color: #776b94; text-align: center; padding: 12px; font-size: 13px; }
+
+.char-card {
+  display: flex; align-items: center; gap: 10px;
+  background: #16102a;
+  border: 1px solid #3a2f58;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.char-card:hover { border-color: #ffe27a; }
+.char-card-portrait { font-size: 30px; }
+.char-card-info { flex: 1; min-width: 0; }
+.char-card-name { font-weight: 700; color: #ffe27a; }
+.char-card-meta { font-size: 12px; color: #9c90b8; }
+.char-card-buttons { display: flex; flex-direction: column; gap: 5px; }
+.char-card-buttons .ro-btn { padding: 5px 10px; font-size: 12px; }
+
+/* Загрузка */
+.loading-bar {
+  width: 340px; height: 14px;
+  background: #16102a;
+  border: 1px solid #4a3c6b;
+  border-radius: 7px;
+  overflow: hidden;
+}
+#loading-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #ffe27a, #e8a020);
+  transition: width 0.2s;
+}
+.loading-tip { color: #8f84a8; font-size: 14px; }
+
+/* ================= HUD ================= */
+#hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+#hud > * { pointer-events: auto; }
+
+/* Панель персонажа */
+#char-panel {
+  position: absolute; top: 12px; left: 12px;
+  display: flex; gap: 10px;
+  width: 280px;
+  background: rgba(20, 14, 34, 0.85);
+  border: 1px solid #4a3c6b;
+  border-radius: 10px;
+  padding: 10px;
+}
+.char-portrait {
+  width: 52px; height: 52px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px;
+  background: #16102a;
+  border: 1px solid #5a4a8b;
+  border-radius: 8px;
+}
+.char-info { flex: 1; min-width: 0; }
+.char-name { font-size: 14px; font-weight: 700; color: #ffe27a; }
+.char-job { font-size: 11px; color: #9c90b8; font-weight: 400; }
+.char-level { font-size: 11px; color: #9c90b8; margin-bottom: 4px; }
+
+.bar-wrap {
+  position: relative;
+  height: 14px;
+  background: #120d1e;
+  border: 1px solid #3a2f58;
+  border-radius: 7px;
+  overflow: hidden;
+  margin-bottom: 3px;
+}
+.bar-fill { height: 100%; width: 100%; transition: width 0.2s; }
+.hp-bar .bar-fill { background: linear-gradient(180deg, #ff6b5e, #c0392b); }
+.sp-bar .bar-fill { background: linear-gradient(180deg, #5ea0ff, #2b58c0); }
+.exp-bar { height: 8px; }
+.exp-bar .bar-fill { background: linear-gradient(180deg, #ffe27a, #c9a030); }
+.bar-label {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+}
+
+/* Название карты */
+#map-name {
+  position: absolute; top: 90px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 26px; font-weight: 800;
+  color: #ffe27a;
+  text-shadow: 0 0 16px rgba(255, 200, 60, 0.6), 0 2px 4px #000;
+  animation: map-name-in 0.5s ease-out;
+  pointer-events: none;
+}
+@keyframes map-name-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* Миникарта */
+#minimap {
+  position: absolute; top: 12px; right: 12px;
+  border: 2px solid #4a3c6b;
+  border-radius: 8px;
+  background: #15101f;
+}
+/* координаты поверх миникарты, сверху по центру */
+#minimap-coords {
+  position: absolute; top: 16px; right: 10px;
+  width: 168px; text-align: center;
+  font-size: 12px; font-weight: 600; color: #fff;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.9);
+  pointer-events: none;
+  z-index: 5;
+}
+#minimap-info {
+  position: absolute; top: 182px; right: 14px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  font-size: 12px; color: #d8d0ee;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.8);
+  pointer-events: none;
+  z-index: 5;
+}
+#minimap-time { font-size: 13px; font-weight: 700; color: #ffe27a; }
+
+/* Хотбар */
+#hotbar {
+  position: absolute; bottom: 14px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 6px;
+  background: rgba(20, 14, 34, 0.85);
+  border: 1px solid #4a3c6b;
+  border-radius: 10px;
+  padding: 8px;
+}
+.hotbar-slot {
+  position: relative;
+  width: 48px; height: 48px;
+  background: #16102a;
+  border: 1px solid #3a2f58;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: border-color 0.1s;
+}
+.hotbar-slot:hover { border-color: #ffe27a; }
+.hotbar-slot.drag-over { border-color: #ffe27a; background: #2a2045; }
+.hotbar-slot.on-cooldown { filter: grayscale(0.6) brightness(0.6); }
+.hotbar-slot .key {
+  position: absolute; top: 2px; left: 5px;
+  font-size: 9px; color: #776b94;
+}
+.hotbar-slot .icon { font-size: 26px; font-family: 'Segoe UI Emoji'; }
+.hotbar-slot .count {
+  position: absolute; bottom: 2px; right: 5px;
+  font-size: 11px; font-weight: 700; color: #ffe27a;
+  text-shadow: 0 1px 2px #000;
+}
+/* Кулдаун умения на иконке хотбара */
+.hotbar-slot .cd-overlay {
+  position: absolute; left: 0; bottom: 0; width: 100%;
+  background: rgba(8, 6, 18, 0.72);
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+  color: #fff; font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+  text-shadow: 0 1px 3px #000;
+  border-radius: 0 0 7px 7px;
+}
+/* Вес при перевесе */
+#weight-label.weight-heavy { color: #ffb020; font-weight: 700; }
+#weight-label.weight-max { color: #ff5e5e; font-weight: 700; }
+/* Окно продажи количества */
+.sell-info { margin-bottom: 8px; color: #cfc6e8; font-size: 13px; }
+.sell-quick { display: flex; gap: 6px; justify-content: center; margin: 8px 0; }
+.sell-actions { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.sell-confirm { border-color: #7dff9c; color: #7dff9c; }
+
+/* Кнопки окон */
+#window-buttons {
+  position: absolute; bottom: 14px; right: 12px;
+  display: flex; gap: 6px;
+}
+#window-buttons button {
+  width: 44px; height: 44px;
+  font-size: 20px;
+  background: rgba(20, 14, 34, 0.85);
+  border: 1px solid #4a3c6b;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#window-buttons button:hover { border-color: #ffe27a; }
+
+/* ================= Игровые окна ================= */
+.game-window {
+  position: absolute;
+  z-index: 20;
+  background: linear-gradient(180deg, #241c38 0%, #1a1428 100%);
+  border: 2px solid #4a3c6b;
+  border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.55);
+  min-width: 240px;
+}
+
+.window-title {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px;
+  font-weight: 700; font-size: 14px; color: #ffe27a;
+  background: rgba(90, 74, 139, 0.25);
+  border-bottom: 1px solid #3a2f58;
+  border-radius: 8px 8px 0 0;
+  cursor: move;
+}
+.window-title .window-close {
+  margin-left: auto;
+  background: none; border: none;
+  color: #9c90b8; font-size: 13px;
+  cursor: pointer;
+}
+.window-title .window-close:hover { color: #ff6b5e; }
+.window-title .window-title-btn {
+  margin-left: auto;
+  background: none; border: none;
+  color: #9c90b8; font-size: 15px;
+  cursor: pointer; padding: 0 2px;
+}
+.window-title .window-title-btn:hover { color: #ffe27a; }
+.window-title .window-title-btn + .window-close { margin-left: 0; }
+
+.window-body { padding: 10px 12px; }
+.window-hint { margin-top: 8px; font-size: 11px; color: #776b94; }
+
+/* ---------- Чат ---------- */
+#chat-window {
+  top: auto; bottom: 12px; left: 12px;
+  width: 320px;
+  background: rgba(20, 14, 34, 0.55);
+  border-color: #3a2f58;
+}
+#chat-messages {
+  height: 180px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.chat-line { word-wrap: break-word; }
+.chat-system { color: #8fd4ff; }
+.chat-combat { color: #ff8f8f; }
+.chat-loot { color: #ffe27a; }
+.chat-info { color: #b8a8d8; }
+.chat-player { color: #a8e8a8; }
+
+.chat-settings-btn { cursor: pointer; font-size: 13px; }
+.chat-settings-btn:hover { filter: brightness(1.4); }
+
+#chat-settings {
+  padding: 8px 12px;
+  border-bottom: 1px solid #3a2f58;
+  font-size: 12px;
+  background: rgba(18, 13, 30, 0.9);
+}
+.chat-setting-title { color: #9c90b8; margin-bottom: 5px; }
+#chat-settings label { display: inline-block; margin-right: 10px; cursor: pointer; }
+#chat-settings input { margin-right: 3px; }
+
+#chat-input-row { padding: 8px; border-top: 1px solid #3a2f58; }
+#chat-input {
+  width: 100%;
+  padding: 7px 10px;
+  background: #120d1e;
+  border: 1px solid #3a2f58;
+  border-radius: 6px;
+  color: #e8e2d0;
+  font-size: 13px;
+  outline: none;
+}
+#chat-input:focus { border-color: #ffe27a; }
+
+/* ---------- Сумка ---------- */
+#inventory-window { top: 120px; left: 360px; width: 340px; }
+.inv-bottom {
+  display: flex; align-items: center; gap: 12px;
+  margin-top: 10px;
+}
+#inventory-trash {
+  flex-shrink: 0;
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 21px;
+  background: rgba(20, 14, 34, 0.85);
+  border: 1px dashed #5a4a7b;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  user-select: none;
+}
+#inventory-trash.trash-over {
+  border-color: #ff6b5e;
+  border-style: solid;
+  background: rgba(120, 30, 24, 0.55);
+  transform: scale(1.12);
+}
+
+#equip-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.equip-slot {
+  position: relative;
+  height: 46px;
+  background: linear-gradient(160deg, #1d1535 0%, #120c24 100%);
+  border: 1px solid #3a2f58;
+  border-radius: 8px;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 1px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.equip-slot.filled {
+  border-color: #ffe27a;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 6px rgba(255, 226, 122, 0.25);
+}
+.equip-slot:hover { border-color: #ffe27a; }
+.equip-label { font-size: 9px; color: #776b94; letter-spacing: 0.3px; }
+.equip-icon { font-size: 20px; font-family: 'Segoe UI Emoji'; line-height: 1; }
+
+#inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  max-height: 289px; /* 5 рядов ячеек; дальше — скролл */
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #6a58a0 #16102a;
+}
+#inventory-grid::-webkit-scrollbar { width: 8px; }
+#inventory-grid::-webkit-scrollbar-track {
+  background: #16102a;
+  border-radius: 4px;
+}
+#inventory-grid::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #6a58a0, #4a3b74);
+  border-radius: 4px;
+  border: 1px solid #2a2145;
+}
+#inventory-grid::-webkit-scrollbar-thumb:hover { background: #7d6ab8; }
+.inv-slot {
+  position: relative;
+  aspect-ratio: 1;
+  background: #16102a;
+  border: 1px solid #3a2f58;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  font-family: 'Segoe UI Emoji';
+  cursor: pointer;
+}
+.inv-slot:hover { border-color: #ffe27a; }
+.inv-slot .count {
+  position: absolute; bottom: 1px; right: 4px;
+  font-size: 10px; font-weight: 700; color: #ffe27a;
+  font-family: 'Segoe UI';
+  text-shadow: 0 1px 2px #000;
+}
+
+#inventory-stats, .shop-zeny {
+  display: flex; justify-content: space-between;
+  margin-top: 10px;
+  font-size: 12px; color: #9c90b8;
+}
+#inventory-stats {
+  flex: 1; min-width: 0;
+  margin-top: 0;
+  justify-content: flex-start;
+  gap: 16px;
+  white-space: nowrap;
+}
+#inventory-stats div span, .shop-zeny span { color: #ffe27a; font-weight: 700; }
+
+/* ---------- Персонаж ---------- */
+#status-window { top: 120px; right: 200px; width: 260px; }
+.stat-row {
+  display: flex; justify-content: space-between;
+  padding: 5px 2px;
+  border-bottom: 1px solid rgba(58, 47, 88, 0.4);
+  font-size: 13px;
+}
+.stat-row span { color: #9c90b8; }
+.stat-row b { color: #e8e2d0; }
+
+/* ---------- Умения ---------- */
+#skill-window { top: 140px; right: 200px; width: 300px; }
+#skill-list { max-height: 300px; overflow-y: auto; }
+.skill-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px;
+  border-bottom: 1px solid rgba(58, 47, 88, 0.4);
+  cursor: pointer;
+  border-radius: 6px;
+}
+.skill-row:hover { background: rgba(90, 74, 139, 0.2); }
+.skill-row.locked { opacity: 0.45; cursor: default; }
+.skill-emoji { font-size: 24px; font-family: 'Segoe UI Emoji'; }
+.skill-info { flex: 1; font-size: 13px; }
+.skill-info i { font-size: 11px; color: #5ea0ff; font-style: normal; margin-left: 4px; }
+.skill-info small { display: block; font-size: 11px; color: #776b94; }
+
+/* ---------- Магазин ---------- */
+#shop-window { top: 130px; left: 50%; transform: translateX(-50%); width: 360px; }
+.shop-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.shop-tab {
+  flex: 1;
+  padding: 7px;
+  background: #16102a;
+  border: 1px solid #3a2f58;
+  border-radius: 6px;
+  color: #9c90b8;
+  cursor: pointer;
+  font-size: 13px;
+}
+.shop-tab.active { border-color: #ffe27a; color: #ffe27a; }
+
+#shop-items { max-height: 280px; overflow-y: auto; }
+.shop-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 4px;
+  border-bottom: 1px solid rgba(58, 47, 88, 0.4);
+  font-size: 13px;
+}
+.shop-item-name { flex: 1; }
+.shop-price { color: #ffe27a; font-weight: 700; font-size: 12px; }
+.shop-row .ro-btn { padding: 4px 10px; font-size: 12px; }
+
+/* ---------- NPC ---------- */
+#npc-window { top: 160px; left: 50%; transform: translateX(-50%); width: 340px; }
+.npc-dialog-row { display: flex; gap: 12px; align-items: flex-start; }
+.npc-avatar {
+  font-size: 40px; font-family: 'Segoe UI Emoji';
+  width: 60px; height: 60px;
+  display: flex; align-items: center; justify-content: center;
+  background: #16102a;
+  border: 1px solid #4a3c6b;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.npc-text { font-size: 13px; line-height: 1.5; color: #cfc6e0; }
+
+/* ---------- Задания ---------- */
+#quest-window { top: 120px; right: 40px; width: 340px; }
+#quest-list { max-height: 340px; overflow-y: auto; }
+.quest-section-title {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.6px;
+  color: #ffe27a; margin: 10px 0 6px;
+  border-bottom: 1px solid rgba(255, 226, 122, 0.25);
+  padding-bottom: 3px;
+}
+.quest-row {
+  position: relative;
+  background: #16102a;
+  border: 1px solid #3a2f58;
+  border-radius: 6px;
+  padding: 8px 64px 8px 10px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.quest-row.active { border-color: #6b5a2e; }
+.quest-row.done { opacity: 0.55; }
+.quest-title { font-weight: 700; font-size: 13px; color: #e8e0f5; margin-bottom: 3px; }
+.quest-desc { color: #9c90b8; line-height: 1.4; margin-bottom: 4px; }
+.quest-reward { color: #8fd455; font-size: 11px; }
+.quest-prog {
+  position: relative;
+  height: 14px; background: #0d0a18;
+  border: 1px solid #3a2f58; border-radius: 7px;
+  overflow: hidden; margin: 4px 0;
+}
+.quest-prog-fill { height: 100%; background: linear-gradient(90deg, #6b8f3f, #8fd455); }
+.quest-prog span {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+.quest-accept { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 4px 10px; font-size: 12px; }
+
+/* Badge on quest button */
+#window-buttons button { position: relative; }
+#window-buttons button.has-badge::after {
+  content: attr(data-badge);
+  position: absolute; top: -5px; right: -5px;
+  min-width: 15px; height: 15px;
+  background: #d4552e; color: #fff;
+  border-radius: 8px;
+  font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 3px;
+}
+
+/* ---------- Крафт ---------- */
+#craft-window { top: 140px; left: 60px; width: 380px; }
+#craft-list { max-height: 320px; overflow-y: auto; }
+.craft-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 4px;
+  border-bottom: 1px solid rgba(58, 47, 88, 0.4);
+  font-size: 12px;
+}
+.craft-row.locked { opacity: 0.75; }
+.craft-out { flex: 0 0 150px; font-size: 13px; }
+.craft-mats { flex: 1; display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.craft-mat { font-size: 11px; }
+.craft-mat.ok { color: #8fd455; }
+.craft-mat.lack { color: #e06a5a; }
+.craft-row .ro-btn { padding: 4px 10px; font-size: 12px; flex-shrink: 0; }
+
+/* ---------- Смерть ---------- */
+#death-screen {
+  position: absolute; inset: 0;
+  z-index: 50;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 18px;
+  background: rgba(40, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+}
+.death-text {
+  font-size: 34px; font-weight: 800; color: #ff6b5e;
+  text-shadow: 0 0 20px rgba(200, 40, 40, 0.8);
+}
+#respawn-btn {
+  padding: 12px 30px;
+  font-size: 16px; font-weight: 700;
+  background: linear-gradient(180deg, #8b3a3a, #5f2626);
+  border: 1px solid #b05050;
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+}
+#respawn-btn:hover { filter: brightness(1.2); }
+
+/* ---------- Уровень повышен ---------- */
+#levelup-banner {
+  position: absolute; top: 30%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 60;
+  font-size: 36px; font-weight: 900;
+  color: #ffe27a;
+  text-shadow: 0 0 26px rgba(255, 210, 70, 0.9), 0 3px 0 #7a5a10;
+  animation: levelup-pop 2.4s ease-out forwards;
+  pointer-events: none;
+  white-space: nowrap;
+}
+@keyframes levelup-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  15% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  25% { transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -60%) scale(1); }
+}
+
+/* Скроллбары */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #120d1e; }
+::-webkit-scrollbar-thumb { background: #4a3c6b; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #6b5aa8; }
+
+/* ================= Окно цели ================= */
+#target-window {
+  top: 12px; left: 50%;
+  transform: translateX(-50%);
+  width: 300px;
+  z-index: 30;
+}
+.tw-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 12px;
+  background: rgba(90, 74, 139, 0.3);
+  border-bottom: 1px solid #3a2f58;
+  border-radius: 8px 8px 0 0;
+}
+.tw-name { font-weight: 700; color: #ffe27a; font-size: 14px; }
+.tw-level { font-size: 12px; color: #9c90b8; }
+.tw-head .window-close {
+  margin-left: auto;
+  background: none; border: none;
+  color: #9c90b8; font-size: 13px; cursor: pointer;
+}
+.tw-head .window-close:hover { color: #ff6b5e; }
+.tw-body { padding: 9px 12px; }
+.tw-body .bar-wrap { margin-bottom: 6px; }
+.tw-hp-bar .bar-fill { background: linear-gradient(180deg, #ff6b5e, #c0392b); }
+.tw-sp-bar .bar-fill { background: linear-gradient(180deg, #c77dff, #7a3fc0); }
+.tw-actions { display: flex; gap: 8px; margin-top: 8px; }
+.tw-actions .ro-btn { flex: 1; padding: 6px 8px; font-size: 12px; }
+
+/* ================= Авто-бот ================= */
+#bot-window { top: 200px; right: 12px; width: 300px; }
+.bot-status-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid #3a2f58;
+  margin-bottom: 8px;
+}
+.bot-status-row span { color: #9c90b8; font-size: 13px; }
+.bot-status { flex: 1; }
+.bot-status.on { color: #7dff9c; }
+.bot-status.off { color: #9c90b8; }
+#bot-radius, #bot-potion-pct {
+  width: 90px;
+  background: #120d1e; border: 1px solid #4a3c6b;
+  color: #e8e2d0; border-radius: 4px; padding: 3px 6px;
+}
+.bot-skills-title { margin: 10px 0 4px; font-size: 12px; color: #9c90b8; }
+.bot-skill-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 0; font-size: 13px;
+}
+.bot-skill-row label { flex: 1; cursor: pointer; }
+.bot-skill-row input[type="number"] {
+  width: 56px;
+  background: #120d1e; border: 1px solid #4a3c6b;
+  color: #e8e2d0; border-radius: 4px; padding: 2px 5px;
+}
+.bot-skill-row .mp-cost { color: #7a6ba0; font-size: 11px; }
+
+/* ================= Группа ================= */
+#party-window { top: 260px; right: 12px; width: 240px; }
+.party-member {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 0; border-bottom: 1px solid #2a2140;
+  font-size: 13px;
+}
+.party-member .pm-name { flex: 1; color: #e8e2d0; }
+.party-member .pm-hp { color: #ff8d80; font-size: 11px; }
+#party-leave { margin-top: 10px; width: 100%; }
+
+/* ================= Торговля ================= */
+#trade-window { top: 140px; left: 50%; transform: translateX(-50%); width: 460px; }
+.trade-cols { display: flex; gap: 12px; }
+.trade-col { flex: 1; }
+.trade-col-title { font-size: 12px; color: #9c90b8; margin-bottom: 4px; }
+.trade-list {
+  min-height: 90px; max-height: 150px; overflow-y: auto;
+  background: #120d1e; border: 1px solid #3a2f58; border-radius: 6px;
+  padding: 6px;
+}
+.trade-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 3px 4px; font-size: 13px; border-radius: 4px;
+}
+.trade-item:hover { background: #241c38; }
+.trade-item .ti-count { color: #9c90b8; font-size: 11px; }
+.trade-item .ti-remove {
+  margin-left: auto; background: none; border: none;
+  color: #ff6b5e; cursor: pointer; font-size: 12px;
+}
+.trade-zeny { margin-top: 6px; font-size: 13px; color: #9c90b8; }
+.trade-zeny input {
+  width: 90px;
+  background: #120d1e; border: 1px solid #4a3c6b;
+  color: #ffe27a; border-radius: 4px; padding: 3px 6px;
+}
+.trade-buttons { display: flex; gap: 8px; margin-top: 10px; }
+.trade-buttons .ro-btn { flex: 1; }
+.trade-status { margin-top: 8px; font-size: 12px; color: #776b94; text-align: center; }
+.trade-inv-item { cursor: pointer; }
+.trade-inv-item:hover { color: #ffe27a; }
+
+/* ================= Подтверждение ================= */
+#confirm-window {
+  top: 90px; left: 50%;
+  transform: translateX(-50%);
+  width: 320px; z-index: 40;
+}
+.confirm-text { padding: 6px 0 12px; font-size: 13px; line-height: 1.5; }
+
+/* ================= Продажа количества ================= */
+#sell-window {
+  top: 120px; left: 50%;
+  transform: translateX(-50%);
+  width: 300px; z-index: 42;
+}
+
+/* ================= Тултип предмета ================= */
+#tooltip {
+  position: absolute; z-index: 60;
+  max-width: 260px;
+  background: rgba(16, 11, 28, 0.97);
+  border: 1px solid #6a5a94;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px; line-height: 1.5;
+  color: #cfc6e4;
+  pointer-events: none;
+  box-shadow: 0 6px 22px rgba(0,0,0,0.6);
+}
+#tooltip .tt-name { font-size: 13px; font-weight: 700; color: #ffe27a; }
+#tooltip .tt-name .tt-plus { color: #7dff9c; }
+#tooltip .tt-type { color: #9c90b8; font-size: 11px; margin-bottom: 4px; }
+#tooltip .tt-stat { color: #bfe3ff; }
+#tooltip .tt-desc { color: #9c90b8; }
+#tooltip .tt-value { color: #ffd27a; margin-top: 4px; }
+#tooltip .tt-hint { color: #776b94; font-size: 11px; margin-top: 4px; font-style: italic; }
+
+/* ================= Esc-меню ================= */
+#esc-menu {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 70;
+  width: 300px;
+  background: linear-gradient(180deg, #241c38 0%, #1a1428 100%);
+  border: 2px solid #4a3c6b; border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.7);
+  padding: 18px;
+  text-align: center;
+}
+#esc-menu h2 { color: #ffe27a; font-size: 18px; margin-bottom: 14px; }
+#esc-menu .esc-btn {
+  display: block; width: 100%;
+  margin: 8px 0; padding: 11px;
+  font-size: 14px; font-weight: 600;
+  background: #2c2344; color: #e8e2f6;
+  border: 1px solid #4a3c6b; border-radius: 8px;
+  cursor: pointer;
+}
+#esc-menu .esc-btn:hover { background: #3a2f58; border-color: #ffe27a; }
+#esc-menu .esc-btn.danger { color: #ff9b8f; }
+#esc-menu .esc-btn.danger:hover { border-color: #ff6b5e; }
+#esc-menu .esc-hint { margin-top: 10px; font-size: 11px; color: #776b94; }
+
+/* ================= Помощь ================= */
+#help-window { top: 70px; left: 50%; transform: translateX(-50%); width: 560px; max-height: 80vh; }
+#help-window .window-body { overflow-y: auto; max-height: calc(80vh - 44px); }
+.help-section { margin-bottom: 14px; }
+.help-section h3 { color: #ffe27a; font-size: 14px; margin-bottom: 6px; border-bottom: 1px solid #3a2f58; padding-bottom: 3px; }
+.help-row { display: flex; gap: 10px; font-size: 12.5px; line-height: 1.7; color: #cfc6e4; }
+.help-row .hk { flex: 0 0 150px; color: #9c90b8; font-weight: 600; }
+.help-row .hv { flex: 1; }
+.kbd {
+  display: inline-block; padding: 1px 7px;
+  background: #120d1e; border: 1px solid #4a3c6b; border-radius: 4px;
+  font-size: 11px; color: #ffe27a; font-family: monospace;
+}
+
+/* ================= Заточка ================= */
+#enchant-window { top: 120px; left: 50%; transform: translateX(-50%); width: 380px; }
+#enchant-body { padding: 4px 2px; }
+
+/* компактная сетка слотов 4×3 — без прокрутки */
+.enc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.ecell {
+  position: relative;
+  height: 56px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(160deg, #1d1535, #120c24);
+  border: 2px solid #35284f;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.ecell.filled { border-color: #6a58a0; }
+.ecell:hover { border-color: #9c86d8; }
+.ecell.sel {
+  border-color: #ffe27a;
+  box-shadow: 0 0 8px rgba(255, 226, 122, 0.45), inset 0 0 6px rgba(255, 226, 122, 0.15);
+}
+.ecell-icon { font-size: 26px; line-height: 1; color: #4a3c6b; }
+.ecell-plus {
+  position: absolute; right: 3px; bottom: 1px;
+  font-size: 10px; font-weight: 700; color: #7dff9c;
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+}
+
+/* панель деталей — под сеткой, всегда на виду */
+.enc-detail {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: rgba(18, 13, 30, 0.7);
+  border: 1px solid #35284f;
+  border-radius: 8px;
+}
+.enc-d-name { font-weight: 700; color: #ffe27a; font-size: 14px; }
+.enc-d-name .ei-plus { color: #7dff9c; }
+.enc-d-line { font-size: 12px; color: #9c90b8; margin-top: 3px; }
+.enc-d-line b { color: #bfe3ff; }
+.enc-d-line.no-req { color: #ff9c7a; }
+.enc-d-line.ok-line { color: #7dff9c; }
+
+.enchant-buttons { display: flex; gap: 8px; margin-top: 10px; }
+.enchant-buttons .ro-btn { flex: 1; }
+.enchant-result { margin-top: 10px; font-size: 13px; text-align: center; min-height: 20px; }
+.enchant-result.ok { color: #7dff9c; }
+.enchant-result.fail { color: #ff9b8f; }
+.enchant-result.destroy { color: #ff6b5e; font-weight: 700; }
+.enchant-empty { color: #776b94; font-size: 13px; text-align: center; padding: 12px 0; }
+
+/* ================= Опции ================= */
+.opt-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 4px; font-size: 13px; color: #cfc6e4; cursor: pointer;
+}
+.opt-row:hover { color: #ffe27a; }
+.opt-row input { accent-color: #ffe27a; width: 15px; height: 15px; }
+.opt-row input[type="number"] {
+  width: 58px; background: #16102a; color: #cfc6e4;
+  border: 1px solid #3a2f58; border-radius: 5px;
+  padding: 3px 5px; font-size: 12px;
+}
+.opt-section-title {
+  margin: 14px 0 2px; padding-top: 10px;
+  border-top: 1px solid #3a2f58;
+  font-size: 14px; color: #ffe27a;
+}
+.opt-subtitle { margin: 8px 0 0; font-size: 12px; color: #9c90b8; }
+.opt-every { color: #9c90b8; font-size: 12px; white-space: nowrap; }
+.opt-priority { flex-direction: column; align-items: flex-start; gap: 4px; }
+
+/* бейджи заточки +N */
+.equip-plus {
+  position: absolute; right: 3px; bottom: 2px;
+  font-size: 10px; font-weight: 700; color: #7dff9c;
+  font-family: 'Segoe UI';
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+.inv-plus {
+  position: absolute; left: 2px; top: 0;
+  font-size: 9px; font-weight: 700; color: #7dff9c;
+  font-family: 'Segoe UI';
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+
+/* затемнение фона под Esc-меню */
+#esc-menu::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: rgba(5, 3, 10, 0.55);
+  z-index: -1;
+}
+
+/* ================= Группа: настройки ================= */
+.party-count {
+  margin-left: 8px; font-size: 11px; color: #9c90b8;
+  background: #120d1e; border: 1px solid #3a2f58;
+  border-radius: 8px; padding: 1px 7px;
+}
+.party-member.leader .pm-name { color: #ffe27a; }
+#party-settings {
+  background: #120d1e; border: 1px solid #3a2f58; border-radius: 6px;
+  padding: 8px 10px; margin-bottom: 8px; font-size: 13px;
+}
+#party-settings label { display: block; padding: 2px 0; cursor: pointer; color: #e8e2d0; }
+.party-set-title { color: #9c90b8; font-size: 11px; margin: 6px 0 3px; text-transform: uppercase; }
+.party-set-title:first-child { margin-top: 0; }
+#party-transfer-select, #auction-cat, #auction-sort, #auction-sell-item, #auction-sell-days {
+  width: 100%; margin: 3px 0 6px;
+}
+#party-transfer-btn { width: 100%; }
+
+/* ================= Склад ================= */
+#storage-window { top: 120px; left: 50%; transform: translateX(-50%); width: 480px; }
+.storage-hint { font-size: 12px; color: #9c90b8; margin-bottom: 8px; }
+.storage-cols { display: flex; gap: 12px; }
+.storage-col { flex: 1; }
+.storage-col .trade-list { cursor: pointer; }
+#storage-inv .trade-item:hover { background: #2a3a24; }
+#storage-list .trade-item:hover { background: #24344a; }
+
+/* ================= Почта ================= */
+#mail-window { top: 100px; right: 12px; width: 320px; }
+.mail-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.ro-btn-sm { padding: 3px 10px; font-size: 12px; }
+.mail-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.mail-row {
+  background: #120d1e; border: 1px solid #3a2f58; border-radius: 6px;
+  padding: 6px 8px; font-size: 12px;
+}
+.mail-row.unread { border-color: #ffe27a; }
+.mail-head { display: flex; align-items: center; gap: 6px; }
+.mail-date { color: #776b94; font-size: 10px; }
+.mail-new {
+  background: #a33; color: #fff; font-size: 9px; font-weight: 700;
+  border-radius: 3px; padding: 0 4px;
+}
+.mail-text { margin-top: 3px; color: #e8e2d0; line-height: 1.4; }
+.mail-items { margin-top: 3px; color: #7dff9c; }
+.mail-zeny { margin-top: 2px; color: #ffe27a; }
+.mail-row .ro-btn { margin-top: 5px; }
+.mail-items-row { align-items: flex-start; }
+.mail-items-hint { font-size: 11px; color: #776b94; max-width: 170px; }
+#mail-items-list { margin: 6px 0; }
+#mail-text {
+  width: 100%; height: 64px; resize: none; box-sizing: border-box;
+  background: #120d1e; border: 1px solid #4a3c6b; border-radius: 4px;
+  color: #e8e2d0; padding: 6px; font-family: inherit; font-size: 13px;
+}
+.mail-fee-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+#mail-fee-hint { flex: 1; font-size: 11px; color: #9c90b8; }
+
+/* ================= Аукцион ================= */
+#auction-window { top: 90px; left: 50%; transform: translateX(-50%); width: 520px; }
+.auction-top { display: flex; gap: 6px; margin-bottom: 8px; }
+.auction-top select { width: auto; }
+#auction-search { flex: 1; }
+.auction-lots {
+  max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+  margin-bottom: 8px;
+}
+.auction-row {
+  display: flex; align-items: center; gap: 8px;
+  background: #120d1e; border: 1px solid #3a2f58; border-radius: 6px;
+  padding: 5px 8px; font-size: 12px;
+}
+.au-item { flex: 1; color: #e8e2d0; }
+.au-seller { color: #776b94; font-size: 11px; }
+.au-time { color: #9c90b8; font-size: 11px; }
+.au-price { color: #ffe27a; font-weight: 700; }
+.au-mine { color: #7dff9c; font-size: 11px; font-style: italic; }
+.auction-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+#auction-sell .stat-row select, #auction-sell .stat-row input { width: 200px; }
+#auction-my { margin-top: 8px; }

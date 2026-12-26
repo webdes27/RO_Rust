@@ -1,0 +1,13 @@
+{
+  "name": "ragnarok-chronicles",
+  "version": "1.0.0",
+  "description": "Браузерная многопользовательская 2D-RPG в стиле Ragnarok Online",
+  "private": true,
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
+  }
+}
