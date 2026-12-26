@@ -40,6 +40,30 @@ const GameData = {
     return this._ready;
   },
 
+  // Кастомные карты из data/maps/*.json (сохранённые редактором) —
+  // перезаписывают/дополняют CONFIG.MAPS. Безопасно вызывать многократно.
+  loadMaps() {
+    if (this._mapsReady) return this._mapsReady;
+    this._mapsReady = (async () => {
+      try {
+        const res = await fetch('/api/assets', { cache: 'no-store' });
+        if (!res.ok) return;
+        const list = await res.json();
+        await Promise.all((list.maps || []).map(async f => {
+          try {
+            const r = await fetch(f, { cache: 'no-store' });
+            const def = await r.json();
+            if (def && def.id) {
+              CONFIG.MAPS[def.id] = Object.assign({}, CONFIG.MAPS[def.id], def);
+              console.log('[GameData] карта загружена:', def.id);
+            }
+          } catch (e) { console.warn('[GameData] карта не загружена:', f, e.message); }
+        }));
+      } catch { /* сервер без API — останутся встроенные карты */ }
+    })();
+    return this._mapsReady;
+  },
+
   _loadScript(src) {
     return new Promise(resolve => {
       const s = document.createElement('script');

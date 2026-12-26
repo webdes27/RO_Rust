@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Тест рендерера 2.0</title>
+<style>body{background:#14121c;color:#d8d4e8;font:14px monospace;padding:20px}pre{white-space:pre-wrap}</style>
+</head>
+<body>
+<h3>Smoke-тест спрайтового движка</h3>
+<pre id="out">загрузка…</pre>
+<script src="js/utils.js"></script>
+<script src="js/config.js"></script>
+<script src="js/map.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/assets.js"></script>
+<script>
+window.addEventListener('DOMContentLoaded', async () => {
+  const results = [];
+  const assert = (name, cond) => results.push((cond ? 'PASS' : 'FAIL') + '  ' + name);
+  const mk = () => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; return c; };
+  const countPx = (g) => { const d = g.getImageData(0, 0, 128, 128).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; };
+
+  try {
+    await Assets.load();
+    assert('манифест загружен (poring/fabre/hero)', Assets.has('poring') && Assets.has('fabre') && Assets.has('hero'));
+    assert('изображения загрузились', Assets.isReady('poring') && Assets.isReady('fabre') && Assets.isReady('hero'));
+
+    // поринг: два момента времени — кадры idle должны отличаться (анимация идёт)
+    const poring = { kind: 'monster', def: { sprite: 'poring', name: 'Поринг', level: 1 }, x: 64, y: 80, size: 26, hp: 90, maxHp: 90, facing: 1, state: 'idle', bobOffset: 0, attackAnim: 0 };
+    const g1 = mk().getContext('2d'), g2 = mk().getContext('2d');
+    Sprites.drawCreature(g1, poring, 0);
+    Sprites.drawCreature(g2, poring, 600);
+    const d1 = g1.getImageData(0, 0, 128, 128).data, d2 = g2.getImageData(0, 0, 128, 128).data;
+    const drawn1 = countPx(g1);
+    let diff = 0;
+    for (let i = 3; i < d1.length; i += 4) if ((d1[i] > 0) !== (d2[i] > 0)) diff++;
+    assert('поринг нарисован (' + drawn1 + ' px)', drawn1 > 400);
+    assert('idle-анимация меняет кадры (разница ' + diff + ' px)', diff > 30);
+
+    // ходьба
+    poring.state = 'wander';
+    const g3 = mk().getContext('2d');
+    Sprites.drawCreature(g3, poring, 0);
+    assert('поринг walk нарисован', countPx(g3) > 400);
+
+    // атака (нелoop-анимация)
+    poring.attackAnim = 1;
+    const g4 = mk().getContext('2d');
+    Sprites.drawCreature(g4, poring, 2000);
+    assert('поринг attack нарисован', countPx(g4) > 400);
+
+    // герой через класс
+    const hero = { kind: 'player', classId: 'swordsman', x: 64, y: 80, size: 30, facing: 1, path: null, attackAnim: 0, bobOffset: 0, hp: 100, maxHp: 100 };
+    const g5 = mk().getContext('2d');
+    Sprites.drawCreature(g5, hero, 100);
+    assert('герой (sprite из класса) нарисован', countPx(g5) > 400);
+
+    // fallback: монстр без ассета — процедурная отрисовка
+    const fb = { kind: 'monster', def: { sprite: null, color: '#e91e8c', name: 'Тест', level: 1 }, x: 64, y: 80, size: 26, hp: 1, maxHp: 1, facing: 1, state: 'idle', bobOffset: 0, attackAnim: 0 };
+    const g6 = mk().getContext('2d');
+    Sprites.drawCreature(g6, fb, 0);
+    assert('процедурный fallback нарисован', countPx(g6) > 300);
+
+    // тайл-рендерер всё ещё жив
+    const c = document.createElement('canvas'); c.width = 48; c.height = 48;
+    const gc = c.getContext('2d');
+    gc.drawImage(Sprites.renderBaseTile(0, 48, 123), 0, 0);
+    assert('тайл-рендерер работает', countPx2(gc) > 100);
+    function countPx2(g) { const d = g.getImageData(0, 0, 48, 48).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; }
+  } catch (e) {
+    results.push('FAIL  исключение: ' + e.message);
+  }
+  const fails = results.filter(r => r.startsWith('FAIL')).length;
+  results.push('');
+  results.push(fails === 0 ? '=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===' : '=== ПРОВАЛЕНО: ' + fails + ' ===');
+  document.getElementById('out').textContent = results.join('\n');
+});
+</script>
+</body>
+</html>

@@ -96,20 +96,21 @@ const server = http.createServer(async (req, res) => {
       return sendJSON(res, 200, { ok: true, user: String(body.user).trim().toLowerCase(), token: acc.token });
     }
 
-    // Список дата-файлов монстров и NPC (data/monsters, data/npcs) — для динамической загрузки.
+    // Список дата-файлов монстров и NPC (data/monsters, data/npcs) и карт (data/maps) — для динамической загрузки.
     // Не требует авторизации.
     if (p === '/api/assets') {
-      const listDir = (dir) => {
+      const listDir = (dir, ext) => {
         try {
           return fs.readdirSync(dir)
-            .filter(f => f.endsWith('.js'))
+            .filter(f => f.endsWith(ext))
             .map(f => '/data/' + path.basename(dir) + '/' + f);
         } catch { return []; }
       };
       return sendJSON(res, 200, {
         ok: true,
-        monsters: listDir(path.join(ROOT, 'data', 'monsters')),
-        npcs: listDir(path.join(ROOT, 'data', 'npcs')),
+        monsters: listDir(path.join(ROOT, 'data', 'monsters'), '.js'),
+        npcs: listDir(path.join(ROOT, 'data', 'npcs'), '.js'),
+        maps: listDir(path.join(ROOT, 'data', 'maps'), '.json'),
       });
     }
 
@@ -159,6 +160,162 @@ const server = http.createServer(async (req, res) => {
       delete acc.chars[key];
       persistAccounts();
       return sendJSON(res, 200, { ok: true });
+    }
+
+    // ---------- Редактор карт/NPC (требует вход) ----------
+    const MAPS_DIR = path.join(ROOT, 'data', 'maps');
+    const NPCS_DIR = path.join(ROOT, 'data', 'npcs');
+
+    if (p === '/api/editor/save-map') {
+      const id = String(body.id || '').trim().toLowerCase();
+      if (!/^[a-z0-9_]{2,20}$/.test(id)) return sendJSON(res, 400, { ok: false, error: 'id карты: 2-20 символов, латиница/цифры/_' });
+      const d = body.data || {};
+      const W = 64, H = 64;
+      if (!Array.isArray(d.tiles) || d.tiles.length !== W * H) {
+        return sendJSON(res, 400, { ok: false, error: `tiles: массив из ${W * H} чисел` });
+      }
+      const clampTile = (t) => Math.max(0, Math.min(11, Math.round(Number(t) || 0)));
+      const tiles = d.tiles.map(clampTile);
+      const kind = ['field', 'city', 'desert', 'dungeon'].includes(d.kind) ? d.kind : 'field';
+      const portals = (Array.isArray(d.portals) ? d.portals : []).slice(0, 24).map(pp => ({
+        tx: Math.max(0, Math.min(W - 1, Math.round(Number(pp.tx) || 0))),
+        ty: Math.max(0, Math.min(H - 1, Math.round(Number(pp.ty) || 0))),
+        to: String(pp.to || 'payon').slice(0, 20),
+        label: String(pp.label || '').slice(0, 24),
+        ...(pp.requiresKey ? { requiresKey: String(pp.requiresKey).slice(0, 32) } : {}),
+      }));
+      const st = d.spawn || {};
+      const NODE_TYPES = ['herb', 'rock', 'ore', 'crystal'];
+      const nodes = (Array.isArray(d.nodes) ? d.nodes : []).slice(0, 200).map(n => ({
+        type: NODE_TYPES.includes(n.type) ? n.type : 'herb',
+        tx: Math.max(0, Math.min(W - 1, Math.round(Number(n.tx) || 0))),
+        ty: Math.max(0, Math.min(H - 1, Math.round(Number(n.ty) || 0))),
+      }));
+      const out = {
+        id,
+        name: String(d.name || id).slice(0, 40),
+        kind,
+        desc: String(d.desc || '').slice(0, 200),
+        spawn: {
+          tx: Math.max(0, Math.min(W - 1, Math.round(Number(st.tx) || 0))),
+          ty: Math.max(0, Math.min(H - 1, Math.round(Number(st.ty) || 0))),
+        },
+        tiles,
+        portals,
+        nodes,
+        updatedAt: Date.now(),
+      };
+      fs.mkdirSync(MAPS_DIR, { recursive: true });
+      fs.writeFile(path.join(MAPS_DIR, id + '.json'), JSON.stringify(out), (err) => {
+        if (err) return sendJSON(res, 500, { ok: false, error: 'Не удалось записать файл' });
+        console.log(`[editor] карта сохранена: ${id}`);
+        sendJSON(res, 200, { ok: true });
+      });
+      return;
+    }
+
+    if (p === '/api/editor/save-npc') {
+      const id = String(body.id || '').trim().toLowerCase();
+      if (!/^[a-z0-9_]{2,20}$/.test(id)) return sendJSON(res, 400, { ok: false, error: 'id NPC: 2-20 символов, латиница/цифры/_' });
+      const d = body.data || {};
+      const TYPES = ['shop', 'storage', 'quest', 'talk', 'bank', 'auction', 'craft'];
+      const npc = {
+        id,
+        name: String(d.name || 'NPC').slice(0, 40),
+        emoji: String(d.emoji || '🙂').slice(0, 8),
+        map: String(d.map || '').slice(0, 20),
+        x: Math.max(0, Math.min(1, Number(d.x) || 0)),
+        y: Math.max(0, Math.min(1, Number(d.y) || 0)),
+        type: TYPES.includes(d.type) ? d.type : 'talk',
+        dialog: String(d.dialog || '').slice(0, 500),
+      };
+      if (d.sprite) npc.sprite = String(d.sprite).slice(0, 120);
+      const src = `// NPC: ${npc.name} — сохранено из редактора.\nGameData.addNpc(${JSON.stringify(npc, null, 2)});\n`;
+      fs.writeFile(path.join(NPCS_DIR, id + '.js'), src, (err) => {
+        if (err) return sendJSON(res, 500, { ok: false, error: 'Не удалось записать файл' });
+        console.log(`[editor] NPC сохранён: ${id}`);
+        sendJSON(res, 200, { ok: true });
+      });
+      return;
+    }
+
+    if (p === '/api/editor/save-monster') {
+      const id = String(body.id || '').trim().toLowerCase();
+      if (!/^[a-z0-9_]{2,20}$/.test(id)) return sendJSON(res, 400, { ok: false, error: 'id монстра: 2-20 символов, латиница/цифры/_' });
+      const d = body.data || {};
+      const num = (v, def, lo, hi) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def;
+      };
+      const monster = {
+        id,
+        name: String(d.name || 'Монстр').slice(0, 40),
+        emoji: String(d.emoji || '👾').slice(0, 8),
+        color: /^#[0-9a-fA-F]{3,8}$/.test(d.color || '') ? d.color : '#888888',
+        level: Math.round(num(d.level, 1, 1, 99)),
+        hp: Math.round(num(d.hp, 50, 1, 100000)),
+        exp: Math.round(num(d.exp, 10, 0, 1000000)),
+        zeny: [Math.round(num(Array.isArray(d.zeny) ? d.zeny[0] : 5, 5, 0, 100000)),
+               Math.round(num(Array.isArray(d.zeny) ? d.zeny[1] : 15, 15, 0, 100000))],
+        atk: Math.round(num(d.atk, 5, 0, 10000)),
+        def: Math.round(num(d.def, 0, 0, 10000)),
+        speed: Math.round(num(d.speed, 60, 0, 1000)),
+        aggroRange: Math.round(num(d.aggroRange, 160, 0, 2000)),
+        attackRange: Math.round(num(d.attackRange, 42, 0, 500)),
+        count: Math.round(num(d.count, 8, 1, 200)),
+        dropChance: Math.max(0, Math.min(1, Number(d.dropChance) || 0)),
+        maps: (Array.isArray(d.maps) ? d.maps : []).slice(0, 10).map(m => String(m).slice(0, 20)).filter(Boolean),
+      };
+      if (d.magic) monster.magic = true;
+      if (d.mp) monster.mp = Math.round(num(d.mp, 50, 0, 10000));
+      if (Array.isArray(d.parts)) {
+        monster.parts = d.parts.slice(0, 8)
+          .filter(pt => pt && typeof pt.id === 'string')
+          .map(pt => ({ id: pt.id.slice(0, 64), chance: Math.max(0, Math.min(1, Number(pt.chance) || 0)) }));
+      }
+      if (d.sprite) monster.sprite = String(d.sprite).slice(0, 120);
+      const src = `// Монстр: ${monster.name} — сохранено из редактора.\nGameData.addMonster(${JSON.stringify(monster, null, 2)});\n`;
+      fs.writeFile(path.join(ROOT, 'data', 'monsters', id + '.js'), src, (err) => {
+        if (err) return sendJSON(res, 500, { ok: false, error: 'Не удалось записать файл' });
+        console.log(`[editor] монстр сохранён: ${id}`);
+        sendJSON(res, 200, { ok: true });
+      });
+      return;
+    }
+
+    if (p === '/api/editor/save-sprites') {
+      // Манифест спрайтов: id -> { sheet, frameW, frameH, anims }
+      const manifest = body.data;
+      if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+        return sendJSON(res, 400, { ok: false, error: 'data: объект манифеста спрайтов' });
+      }
+      const clean = {};
+      for (const [id, def] of Object.entries(manifest)) {
+        if (!/^[a-z0-9_]{2,32}$/.test(id) || !def || typeof def !== 'object') continue;
+        const entry = {
+          sheet: String(def.sheet || '').slice(0, 200),
+          frameW: Math.max(8, Math.min(512, Math.round(Number(def.frameW) || 64))),
+          frameH: Math.max(8, Math.min(512, Math.round(Number(def.frameH) || 64))),
+          anims: {},
+        };
+        if (def.anims && typeof def.anims === 'object') {
+          for (const [animName, a] of Object.entries(def.anims)) {
+            if (!/^[a-z0-9_]{1,20}$/.test(animName) || !a || !Array.isArray(a.frames)) continue;
+            entry.anims[animName] = {
+              frames: a.frames.slice(0, 64).map(f => Math.max(0, Math.round(Number(f) || 0))),
+              fps: Math.max(0.5, Math.min(60, Number(a.fps) || 6)),
+              loop: a.loop !== false,
+            };
+          }
+        }
+        clean[id] = entry;
+      }
+      fs.writeFile(path.join(ROOT, 'data', 'sprites.json'), JSON.stringify(clean, null, 2), (err) => {
+        if (err) return sendJSON(res, 500, { ok: false, error: 'Не удалось записать файл' });
+        console.log(`[editor] манифест спрайтов сохранён (${Object.keys(clean).length} шт.)`);
+        sendJSON(res, 200, { ok: true });
+      });
+      return;
     }
 
     return sendJSON(res, 404, { ok: false, error: 'Неизвестный запрос' });

@@ -47,6 +47,8 @@ const Main = {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     GameData.loadAll(); // начинаем грузить монстров/NPC заранее, пока игрок в лобби
+    GameData.loadMaps(); // кастомные карты из data/maps/*.json
+    Assets.load();       // спрайт-листы и анимации (data/sprites.json)
     UI.initLobby();
   },
 
@@ -59,7 +61,7 @@ const Main = {
   async startWorld(charData) {
     document.getElementById('lobby-screen').classList.add('hidden');
     document.getElementById('loading-screen').classList.remove('hidden');
-    await GameData.loadAll(); // гарантируем, что монстры/NPC загружены до спавна
+    await Promise.all([GameData.loadAll(), GameData.loadMaps(), Assets.load()]);
     this.simulateLoading(() => this.setupWorld(charData));
   },
 

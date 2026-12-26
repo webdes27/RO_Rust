@@ -7,5 +7,5 @@ GameData.addMonster({
   atk: 7, def: 1, speed: 55, aggroRange: 160, attackRange: 42,
   count: 14, dropChance: 0.25, maps: ['payon'],
   parts: [{ id: 'fabre_sting', chance: 0.45 }],
-  // sprite: 'data/monsters/fabre.png',
+  sprite: 'fabre', // id ассета из data/sprites.json (анимированный спрайт-лист)
 });

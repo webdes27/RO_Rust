@@ -284,11 +284,14 @@ const Sprites = {
     ctx.beginPath();
     ctx.ellipse(0, 20 - bob, 16, 6, 0, 0, Math.PI * 2);
     ctx.fill();
-    // тело: кастомный спрайт (поле sprite в файле NPC) или эмодзи
-    const sprPath = npc.sprite;
+    // тело: анимированный ассет (Assets) > кастомный спрайт-картинка > эмодзи
+    const spr = npc.sprite;
     let drawn = false;
-    if (sprPath && typeof GameData !== 'undefined') {
-      const img = GameData.getImage(sprPath);
+    if (spr && typeof Assets !== 'undefined' && Assets.has(spr)) {
+      drawn = Assets.drawAnim(ctx, spr, 'idle', time, 0, 18, 46, 1);
+    }
+    if (!drawn && spr && typeof GameData !== 'undefined') {
+      const img = GameData.getImage(spr);
       if (GameData.isImageReady(img)) {
         const h = 46;
         const w = h * (img.naturalWidth / img.naturalHeight || 1);
@@ -311,12 +314,35 @@ const Sprites = {
     ctx.restore();
   },
 
-  // Существа: круглое «чиби»-тело с деталями
+  // Существа: спрайт-анимация (Assets) либо процедурное «чиби»-тело
   drawCreature(ctx, ent, time) {
     const { x, y } = ent;
     const size = ent.size || 30;
     const bob = Math.sin(time * 0.004 + (ent.bobOffset || 0)) * 2.5;
     const facing = ent.facing || 1;
+
+    // --- слой 2.0: анимированный спрайт, если для существа есть ассет ---
+    const sprId = this.resolveSpriteId(ent);
+    if (typeof Assets !== 'undefined' && sprId && Assets.has(sprId)) {
+      const st = this.animState(ent);
+      const anim = Assets.pickAnim(sprId, st);
+      if (anim) {
+        // для анимаций без цикла (атака) отсчёт кадров — от начала анимации
+        if (st === 'attack' && ent._lastAnimState !== 'attack') ent._animStart = time;
+        ent._lastAnimState = st;
+        const t = (st === 'attack' && ent._animStart != null) ? time - ent._animStart : time;
+        ctx.save();
+        ctx.translate(x, y + bob);
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath();
+        ctx.ellipse(0, size * 0.55 - bob, size * 0.6, size * 0.22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        Assets.drawAnim(ctx, sprId, anim, t, 0, size * 0.55, size * 2.2, facing);
+        ctx.restore();
+        this.drawNamePlate(ctx, ent, size, bob);
+        return;
+      }
+    }
 
     ctx.save();
     ctx.translate(x, y + bob);
@@ -337,6 +363,30 @@ const Sprites = {
 
     // имя и ХП над головой
     this.drawNamePlate(ctx, ent, size, bob);
+  },
+
+  // id спрайт-ассета для существа: монстры — из def.sprite, игроки — из класса
+  resolveSpriteId(ent) {
+    if (ent.kind === 'monster') return ent.def ? ent.def.sprite : null;
+    if (ent.kind === 'player' || ent.remote) {
+      const cls = (typeof CONFIG !== 'undefined' && ent.classId) ? CONFIG.CLASSES[ent.classId] : null;
+      return (cls && cls.sprite) || null;
+    }
+    return null;
+  },
+
+  // состояние для выбора анимации: die > attack > walk > idle
+  animState(ent) {
+    if (ent.dead) return 'die';
+    if (ent.attackAnim > 0) return 'attack';
+    if (ent.remote) {
+      const d = Math.abs((ent.tx != null ? ent.tx : ent.x) - ent.x) + Math.abs((ent.ty != null ? ent.ty : ent.y) - ent.y);
+      return d > 2 ? 'walk' : 'idle';
+    }
+    if (ent.kind === 'player') {
+      return (ent.path && ent.path.length > 0) ? 'walk' : 'idle';
+    }
+    return (ent.state === 'wander' || ent.state === 'chase') ? 'walk' : 'idle';
   },
 
   drawHero(ctx, size, facing, ent) {

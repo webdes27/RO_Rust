@@ -48,11 +48,12 @@ const CONFIG = {
   },
 
   // ---------- Классы (профессии по уровням) ----------
+  // sprite — id ассета из data/sprites.json (если нет — рисуется процедурно)
   CLASSES: {
-    swordsman: { id: 'swordsman', name: 'Мечник', minLevel: 1, bonus: {} },
-    knight:    { id: 'knight',    name: 'Рыцарь',    minLevel: 10, bonus: { str: 5, vit: 5 } },
-    crusader:  { id: 'crusader',  name: 'Крестоносец', minLevel: 20, bonus: { str: 8, vit: 6, hp: 60 } },
-    paladin:   { id: 'paladin',   name: 'Паладин',   minLevel: 30, bonus: { str: 10, vit: 8, hp: 120 } },
+    swordsman: { id: 'swordsman', name: 'Мечник', minLevel: 1, sprite: 'hero', bonus: {} },
+    knight:    { id: 'knight',    name: 'Рыцарь',    minLevel: 10, sprite: 'hero', bonus: { str: 5, vit: 5 } },
+    crusader:  { id: 'crusader',  name: 'Крестоносец', minLevel: 20, sprite: 'hero', bonus: { str: 8, vit: 6, hp: 60 } },
+    paladin:   { id: 'paladin',   name: 'Паладин',   minLevel: 30, sprite: 'hero', bonus: { str: 10, vit: 8, hp: 120 } },
   },
   // эволюция: level -> classId
   CLASS_EVOLUTION: [

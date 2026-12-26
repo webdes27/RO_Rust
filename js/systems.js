@@ -6,6 +6,14 @@ const Gather = {
 
   setup(map) {
     this.nodes = [];
+    // Размещённые в редакторе узлы приоритетнее процедурных
+    if (Array.isArray(map.def.nodes) && map.def.nodes.length) {
+      for (const n of map.def.nodes) {
+        const pos = map.tileToWorld(n.tx, n.ty);
+        this.nodes.push({ type: n.type, tx: n.tx, ty: n.ty, x: pos.x, y: pos.y, alive: true, respawnAt: 0 });
+      }
+      return;
+    }
     const counts = CONFIG.NODES_PER_MAP[map.id] || {};
     const rng = Utils.makeRng((map.def.seed || 1) * 7 + 13);
     const place = (type, n) => {

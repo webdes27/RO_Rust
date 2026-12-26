@@ -19,7 +19,15 @@ class GameMap {
     this.tiles = new Uint8Array(this.w * this.h);
     this.spawn = { x: 0, y: 0 };
     this.portals = []; // {tx, ty, to, label}
-    this.generate();
+    if (Array.isArray(def.tiles) && def.tiles.length === this.w * this.h) {
+      // карта, сохранённая редактором: берём готовую сетку тайлов
+      this.tiles.set(def.tiles);
+      const s = def.spawn || { tx: Math.floor(this.w / 2), ty: Math.floor(this.h / 2) + 3 };
+      const w = this.tileToWorld(s.tx, s.ty);
+      this.spawn.x = w.x; this.spawn.y = w.y;
+    } else {
+      this.generate();
+    }
     this.placePortals();
   }
 
@@ -245,7 +253,8 @@ class GameMap {
 
   // ---------- Порталы ----------
   placePortals() {
-    const defs = {
+    // Порталы: из определения карты (редактор) либо встроенные для стандартных карт
+    const builtin = {
       payon: [
         { tx: 32, ty: 3,  to: 'prontera', label: 'Пронтера' },
         { tx: 61, ty: 32, to: 'morroc',   label: 'Моррок' },
@@ -264,7 +273,8 @@ class GameMap {
         { tx: 61, ty: 32, to: 'dungeon', label: 'Шахта', requiresKey: 'dungeon_key' },
       ],
     };
-    for (const p of defs[this.id] || []) {
+    const list = Array.isArray(this.def.portals) ? this.def.portals : (builtin[this.id] || []);
+    for (const p of list) {
       if (p.tx === -1) {
         const t = this.worldToTile(this.spawn.x, this.spawn.y);
         p.tx = t.tx; p.ty = t.ty;
