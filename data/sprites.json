@@ -1,107 +1,107 @@
 {
-  "poring": {
-    "sheet": "data/sprites/poring.png",
-    "frameW": 64,
-    "frameH": 64,
-    "anims": {
-      "idle": {
-        "frames": [
-          0,
-          1,
-          2,
-          3
-        ],
-        "fps": 4,
-        "loop": true
-      },
-      "walk": {
-        "frames": [
-          4,
-          5,
-          6,
-          7
-        ],
-        "fps": 8,
-        "loop": true
-      },
-      "attack": {
-        "frames": [
-          8,
-          9
-        ],
-        "fps": 6,
-        "loop": false
-      }
-    }
-  },
-  "fabre": {
-    "sheet": "data/sprites/fabre.png",
-    "frameW": 64,
-    "frameH": 64,
-    "anims": {
-      "idle": {
-        "frames": [
-          0,
-          1,
-          2,
-          3
-        ],
-        "fps": 4,
-        "loop": true
-      },
-      "walk": {
-        "frames": [
-          4,
-          5,
-          6,
-          7
-        ],
-        "fps": 8,
-        "loop": true
-      },
-      "attack": {
-        "frames": [
-          8,
-          9
-        ],
-        "fps": 6,
-        "loop": false
-      }
-    }
-  },
-  "hero": {
-    "sheet": "data/sprites/hero.png",
-    "frameW": 64,
-    "frameH": 64,
-    "anims": {
-      "idle": {
-        "frames": [
-          0,
-          1,
-          2,
-          3
-        ],
-        "fps": 4,
-        "loop": true
-      },
-      "walk": {
-        "frames": [
-          4,
-          5,
-          6,
-          7
-        ],
-        "fps": 8,
-        "loop": true
-      },
-      "attack": {
-        "frames": [
-          8,
-          9
-        ],
-        "fps": 6,
-        "loop": false
-      }
-    }
-  }
+    "poring":  {
+                   "sheet":  "data/sprites/poring.png",
+                   "frameW":  64,
+                   "frameH":  64,
+                   "anims":  {
+                                 "idle":  {
+                                              "frames":  [
+                                                             0,
+                                                             1,
+                                                             2,
+                                                             3
+                                                         ],
+                                              "fps":  4,
+                                              "loop":  true
+                                          },
+                                 "walk":  {
+                                              "frames":  [
+                                                             4,
+                                                             5,
+                                                             6,
+                                                             7
+                                                         ],
+                                              "fps":  8,
+                                              "loop":  true
+                                          },
+                                 "attack":  {
+                                                "frames":  [
+                                                               8,
+                                                               9
+                                                           ],
+                                                "fps":  6,
+                                                "loop":  false
+                                            }
+                             }
+               },
+    "fabre":  {
+                  "sheet":  "data/sprites/fabre.png",
+                  "frameW":  64,
+                  "frameH":  64,
+                  "anims":  {
+                                "idle":  {
+                                             "frames":  [
+                                                            0,
+                                                            1,
+                                                            2,
+                                                            3
+                                                        ],
+                                             "fps":  4,
+                                             "loop":  true
+                                         },
+                                "walk":  {
+                                             "frames":  [
+                                                            4,
+                                                            5,
+                                                            6,
+                                                            7
+                                                        ],
+                                             "fps":  8,
+                                             "loop":  true
+                                         },
+                                "attack":  {
+                                               "frames":  [
+                                                              8,
+                                                              9
+                                                          ],
+                                               "fps":  6,
+                                               "loop":  false
+                                           }
+                            }
+              },
+    "hero":  {
+                 "sheet":  "data/sprites/hero.png",
+                 "frameW":  64,
+                 "frameH":  64,
+                 "anims":  {
+                               "idle":  {
+                                            "frames":  [
+                                                           0,
+                                                           1,
+                                                           2,
+                                                           3
+                                                       ],
+                                            "fps":  4,
+                                            "loop":  true
+                                        },
+                               "walk":  {
+                                            "frames":  [
+                                                           4,
+                                                           5,
+                                                           6,
+                                                           7
+                                                       ],
+                                            "fps":  8,
+                                            "loop":  true
+                                        },
+                               "attack":  {
+                                              "frames":  [
+                                                             8,
+                                                             9
+                                                         ],
+                                              "fps":  6,
+                                              "loop":  false
+                                          }
+                           }
+             }
 }

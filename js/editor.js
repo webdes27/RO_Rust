@@ -62,12 +62,15 @@ const Editor = {
   setTab(name) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     const isMap = name === 'map';
+    const isAi = name === 'ai';
     document.getElementById('workspace').style.display = isMap ? 'flex' : 'none';
-    document.getElementById('content-view').classList.toggle('active', !isMap);
+    document.getElementById('content-view').classList.toggle('active', !isMap && !isAi);
+    document.getElementById('ai-view').classList.toggle('active', isAi);
     document.getElementById('map-picker-label').style.display = isMap ? '' : 'none';
     document.getElementById('btn-new').style.display = isMap ? '' : 'none';
     document.getElementById('btn-save').style.display = isMap ? '' : 'none';
-    if (!isMap && typeof Content !== 'undefined') Content.open(name);
+    if (isAi && typeof AiTab !== 'undefined') AiTab.open();
+    else if (!isMap && !isAi && typeof Content !== 'undefined') Content.open(name);
   },
 
   setSession(s) {

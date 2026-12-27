@@ -88,6 +88,25 @@
   .map-chip { padding: 4px 10px; border-radius: 14px; border: 1px solid #3a3355; background: #262038; color: #9a92b8; cursor: pointer; font-size: 12px; }
   .map-chip.on { background: #4a3f78; border-color: #7a6cc0; color: #fff; }
   .part-row { display: flex; gap: 6px; margin-bottom: 5px; }
+
+  /* ---- AI-вкладка ---- */
+  #ai-view { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px; }
+  #ai-view.active { display: block; }
+  .ai-panel { background: #1a1626; border: 1px solid #35304a; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; max-width: 980px; }
+  .ai-panel h2 { font-size: 14px; color: #ffd27a; margin-bottom: 8px; }
+  .ai-panel .hint { font-size: 11px; color: #6f6790; line-height: 1.5; margin: 6px 0; }
+  .ai-panel textarea { width: 100%; min-height: 64px; background: #262038; border: 1px solid #3a3355; border-radius: 6px; color: #e8e4f8; padding: 7px 9px; font: inherit; resize: vertical; }
+  .ai-controls { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .ai-controls select, .ai-controls input { background: #262038; color: #e8e4f8; border: 1px solid #3a3355; border-radius: 5px; padding: 5px 8px; font: inherit; }
+  .ai-result { margin-top: 12px; }
+  .ai-result .sheet-preview { image-rendering: pixelated; background: #24203a repeating-conic-gradient(#2a2440 0% 25%, #201b32 0% 50%) 0 0 / 16px 16px; border-radius: 8px; max-width: 100%; }
+  .ai-result .anim-row2 { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .ai-result canvas.anim-prev { background: #24203a; border-radius: 8px; image-rendering: pixelated; }
+  .ai-card { background: #24203a; border: 1px solid #3a3355; border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+  .ai-card h4 { font-size: 13px; color: #ffd27a; margin-bottom: 4px; }
+  .ai-card .kv { font-size: 12px; color: #b8b0d4; line-height: 1.6; }
+  .ai-error { color: #ff9a8d; font-size: 12px; margin-top: 8px; }
+  .ai-busy { color: #8fd4ff; font-size: 12px; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -113,6 +132,7 @@
   <button class="tab-btn" data-tab="npc">🧑 NPC</button>
   <button class="tab-btn" data-tab="monster">👾 Мобы</button>
   <button class="tab-btn" data-tab="sprite">🎨 Спрайты и анимации</button>
+  <button class="tab-btn" data-tab="ai">🤖 AI-генерация</button>
 </div>
 
 <div id="workspace">
@@ -167,6 +187,51 @@
   </div>
 </div>
 
+<div id="ai-view">
+  <div class="ai-panel">
+    <h2>🎨 Спрайт-лист из описания</h2>
+    <div class="hint">Опишите существо — нейросеть нарисует пиксель-арт кадр за кадром, сама составит раскадровку анимаций (idle/walk/attack), а вы сохраните результат в игру. Работает на локальной LLM, без интернета.</div>
+    <textarea id="ai-sprite-prompt" placeholder="Например: зелёный слизь, круглое тело, большие глаза, 4 кадра idle + 4 кадра ходьбы, размер кадра 32×32"></textarea>
+    <div class="ai-controls">
+      <label style="font-size:12px; color:#9a92b8;">Кадр:</label>
+      <select id="ai-frame-size">
+        <option value="16">16×16</option>
+        <option value="32" selected>32×32</option>
+        <option value="64">64×64</option>
+      </select>
+      <button class="btn btn-save2" id="ai-btn-sprite">✨ Сгенерировать</button>
+      <button class="btn" id="ai-btn-save" style="display:none;">💾 Сохранить в игру</button>
+    </div>
+    <div id="ai-sprite-status"></div>
+    <div class="ai-result" id="ai-sprite-result" style="display:none;">
+      <div class="hint">Лист кадров (прозрачный фон в клетку):</div>
+      <canvas id="ai-sheet-canvas" class="sheet-preview"></canvas>
+      <div class="anim-row2">
+        <div>
+          <div class="hint">Превью анимации:</div>
+          <canvas id="ai-anim-canvas" class="anim-prev" width="160" height="160"></canvas>
+        </div>
+        <div>
+          <div class="hint">Анимация:</div>
+          <select id="ai-anim-select"></select>
+        </div>
+        <div id="ai-anims-info" class="hint" style="flex:1;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ai-panel">
+    <h2>🧑 NPC / 👾 Монстр из описания</h2>
+    <div class="hint">Нейросеть придумает имя, характеристики, диалоги и подберёт эмодзи — вы примените результат к форме NPC или монстра и доработаете.</div>
+    <textarea id="ai-ent-prompt" placeholder="Например: добрый гном-кузнец в Пайоне, продаёт улучшения; или: ядовитый гриб-паразит в шахте, уровень 12, медленный, отравляет"></textarea>
+    <div class="ai-controls">
+      <button class="btn btn-save2" id="ai-btn-ent">✨ Сгенерировать</button>
+    </div>
+    <div id="ai-ent-status"></div>
+    <div id="ai-ent-result"></div>
+  </div>
+</div>
+
 <div id="statusline">Готово.</div>
 
 <script src="js/utils.js"></script>
@@ -177,5 +242,6 @@
 <script src="js/sprites.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/editor_content.js"></script>
+<script src="js/editor_ai.js"></script>
 </body>
 </html>

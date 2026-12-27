@@ -51,12 +51,24 @@ function sendJSON(res, code, obj) {
   res.end(body);
 }
 
-function readBody(req) {
+function readBody(req, maxBytes = 1e6) {
   return new Promise((resolve) => {
     let data = '';
-    req.on('data', (c) => { data += c; if (data.length > 1e6) req.destroy(); });
+    req.on('data', (c) => { data += c; if (data.length > maxBytes) req.destroy(); });
     req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); } });
   });
+}
+
+// ---------- AI: локальная LLM (настройки в server/data/ai-config.json, в git не попадает) ----------
+const AI_CONFIG_PATH = path.join(__dirname, 'data', 'ai-config.json');
+function aiConfig() {
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(AI_CONFIG_PATH, 'utf8')); } catch {}
+  return {
+    baseUrl: process.env.AI_BASE_URL || cfg.baseUrl || 'http://127.0.0.1:47831/v1',
+    apiKey: process.env.AI_API_KEY || cfg.apiKey || '',
+    model: process.env.AI_MODEL || cfg.model || 'qwen4-35b-a3b-ud-q4_k_xl',
+  };
 }
 
 function publicChar(c) {
@@ -72,7 +84,9 @@ const server = http.createServer(async (req, res) => {
 
   // ---- API ----
   if (p.startsWith('/api/')) {
-    const body = req.method === 'POST' ? await readBody(req) : Object.fromEntries(url.searchParams);
+    const body = req.method === 'POST'
+      ? await readBody(req, p === '/api/editor/save-sheet' ? 4e6 : 1e6)
+      : Object.fromEntries(url.searchParams);
 
     if (p === '/api/register') {
       const user = String(body.user || '').trim().toLowerCase();
@@ -314,6 +328,81 @@ const server = http.createServer(async (req, res) => {
         if (err) return sendJSON(res, 500, { ok: false, error: 'Не удалось записать файл' });
         console.log(`[editor] манифест спрайтов сохранён (${Object.keys(clean).length} шт.)`);
         sendJSON(res, 200, { ok: true });
+      });
+      return;
+    }
+
+    // ---------- AI-генерация (прокси к локальной LLM) ----------
+    if (p === '/api/editor/ai') {
+      const prompt = String(body.prompt || '');
+      if (!prompt.trim()) return sendJSON(res, 400, { ok: false, error: 'Пустой запрос' });
+      if (prompt.length > 6000) return sendJSON(res, 400, { ok: false, error: 'Запрос слишком длинный (макс. 6000 символов)' });
+      const cfg = aiConfig();
+      const messages = [];
+      if (body.system) messages.push({ role: 'system', content: String(body.system).slice(0, 4000) });
+      messages.push({ role: 'user', content: prompt });
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 180000);
+      try {
+        const r = await fetch(cfg.baseUrl.replace(/\/$/, '') + '/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(cfg.apiKey ? { Authorization: 'Bearer ' + cfg.apiKey } : {}) },
+          body: JSON.stringify({
+            model: cfg.model,
+            messages,
+            temperature: 0.7,
+            max_tokens: Math.max(64, Math.min(8192, Number(body.maxTokens) || 4096)),
+          }),
+          signal: ctrl.signal,
+        });
+        clearTimeout(timer);
+        if (!r.ok) {
+          const t = await r.text().catch(() => '');
+          return sendJSON(res, 502, { ok: false, error: `LLM вернула ошибку ${r.status}${t ? ': ' + t.slice(0, 200) : ''}` });
+        }
+        const j = await r.json();
+        const text = j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : '';
+        return sendJSON(res, 200, { ok: true, text: String(text || '') });
+      } catch (e) {
+        clearTimeout(timer);
+        return sendJSON(res, 502, { ok: false, error: 'LLM недоступна: ' + (e.name === 'AbortError' ? 'таймаут 180 с' : e.message) });
+      }
+    }
+
+    // ---------- AI-лист спрайтов: PNG + запись в манифест ----------
+    if (p === '/api/editor/save-sheet') {
+      const id = String(body.id || '').trim().toLowerCase();
+      if (!/^[a-z0-9_]{2,32}$/.test(id)) return sendJSON(res, 400, { ok: false, error: 'id спрайта: 2-32 символа, латиница/цифры/_' });
+      const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.dataUrl || ''));
+      if (!m) return sendJSON(res, 400, { ok: false, error: 'dataUrl: ожидается image/png в base64' });
+      const buf = Buffer.from(m[1], 'base64');
+      if (buf.length < 8 || buf.length > 3e6) return sendJSON(res, 400, { ok: false, error: 'Размер PNG: от 8 байт до 3 МБ' });
+      if (!(buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47)) return sendJSON(res, 400, { ok: false, error: 'Данные не являются PNG' });
+      const frameW = Math.max(8, Math.min(128, Math.round(Number(body.frameW) || 32)));
+      const frameH = Math.max(8, Math.min(128, Math.round(Number(body.frameH) || 32)));
+      const anims = {};
+      const srcAnims = body.anims && typeof body.anims === 'object' ? body.anims : {};
+      for (const [name, a] of Object.entries(srcAnims)) {
+        if (!/^[a-z0-9_]{1,20}$/.test(name) || !a || !Array.isArray(a.frames)) continue;
+        anims[name] = {
+          frames: a.frames.slice(0, 64).map(f => Math.max(0, Math.round(Number(f) || 0))),
+          fps: Math.max(0.5, Math.min(60, Number(a.fps) || 6)),
+          loop: a.loop !== false,
+        };
+      }
+      const dir = path.join(ROOT, 'data', 'sprites');
+      const manifestPath = path.join(ROOT, 'data', 'sprites.json');
+      let manifest = {};
+      try { manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch {}
+      manifest[id] = { sheet: `data/sprites/${id}.png`, frameW, frameH, anims };
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFile(path.join(dir, id + '.png'), buf, (err) => {
+        if (err) return sendJSON(res, 500, { ok: false, error: 'Не удалось записать PNG' });
+        fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2), (err2) => {
+          if (err2) return sendJSON(res, 500, { ok: false, error: 'PNG записан, но манифест не обновлён' });
+          console.log(`[editor] AI-лист сохранён: ${id} (${frameW}×${frameH}, анимаций: ${Object.keys(anims).length})`);
+          sendJSON(res, 200, { ok: true, id });
+        });
       });
       return;
     }

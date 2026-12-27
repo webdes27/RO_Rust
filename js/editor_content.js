@@ -77,6 +77,52 @@ const Content = {
     this.renderForm();
   },
 
+  // Применение сущности, придуманной AI (вкладка «AI-генерация»):
+  // переключаемся на нужную вкладку и создаём новую сущность с заполненными полями.
+  aiApply(kind, data) {
+    const tab = kind === 'monster' ? 'monster' : 'npc';
+    if (Editor.setTab) Editor.setTab(tab); // перестроит список через Content.open
+    const d = data && typeof data === 'object' ? data : {};
+    let id = String(d.id || '').toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 20);
+    if (id.length < 2) id = (tab === 'npc' ? 'npc_ai' : 'mob_ai') + this._newCounter++;
+    const item = tab === 'npc'
+      ? {
+          id, name: String(d.name || 'AI NPC').slice(0, 40), emoji: String(d.emoji || '🙂').slice(0, 8),
+          map: String(d.map || Editor.mapId || 'payon'), x: Math.max(0, Math.min(1, Number(d.x) || 0.5)),
+          y: Math.max(0, Math.min(1, Number(d.y) || 0.5)),
+          type: ['talk', 'shop', 'storage', 'quest', 'craft', 'bank', 'auction'].includes(d.type) ? d.type : 'talk',
+          dialog: String(d.dialog || '').slice(0, 500), isNew: true,
+        }
+      : {
+          id, name: String(d.name || 'AI Монстр').slice(0, 40), emoji: String(d.emoji || '👾').slice(0, 8),
+          color: /^#[0-9a-fA-F]{3,8}$/.test(d.color || '') ? d.color : '#888888',
+          level: Math.max(1, Math.min(99, Math.round(Number(d.level) || 1))),
+          hp: Math.max(1, Math.round(Number(d.hp) || 50)),
+          exp: Math.max(0, Math.round(Number(d.exp) || 10)),
+          zeny: [Math.max(0, Math.round(Number(Array.isArray(d.zeny) ? d.zeny[0] : 5) || 5)),
+                 Math.max(0, Math.round(Number(Array.isArray(d.zeny) ? d.zeny[1] : 15) || 15))],
+          atk: Math.max(0, Math.round(Number(d.atk) || 5)),
+          def: Math.max(0, Math.round(Number(d.def) || 0)),
+          speed: Math.max(0, Math.round(Number(d.speed) || 60)),
+          aggroRange: Math.max(0, Math.round(Number(d.aggroRange) || 160)),
+          attackRange: Math.max(0, Math.round(Number(d.attackRange) || 42)),
+          count: Math.max(1, Math.min(200, Math.round(Number(d.count) || 8))),
+          dropChance: Math.max(0, Math.min(1, Number(d.dropChance) || 0)),
+          magic: !!d.magic, mp: Math.max(0, Math.round(Number(d.mp) || 0)),
+          maps: (Array.isArray(d.maps) ? d.maps : []).map(m => String(m).slice(0, 20)).filter(Boolean).slice(0, 10),
+          parts: (Array.isArray(d.parts) ? d.parts : []).slice(0, 8)
+            .filter(p => p && typeof p.id === 'string')
+            .map(p => ({ id: p.id.slice(0, 64), chance: Math.max(0, Math.min(1, Number(p.chance) || 0)) })),
+          isNew: true,
+        };
+    this.items.unshift(item);
+    this.current = 0;
+    this.isNew = true;
+    this.renderList();
+    this.renderForm();
+    Editor.status(`AI-сущность «${item.name}» открыта в форме — проверьте поля и сохраните.`);
+  },
+
   // ---------- Форма ----------
   renderForm() {
     const box = document.getElementById('ent-form-body');
