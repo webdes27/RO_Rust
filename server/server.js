@@ -17,6 +17,10 @@ fs.mkdirSync(DATA, { recursive: true });
 const ACCOUNTS_FILE = path.join(DATA, 'accounts.json');
 let accounts = {};
 try { accounts = JSON.parse(fs.readFileSync(ACCOUNTS_FILE, 'utf8')); } catch { accounts = {}; }
+// Миграция: у аккаунтов без роли по умолчанию роль «user»
+for (const acc of Object.values(accounts)) {
+  if (acc.role !== 'admin' && acc.role !== 'user') acc.role = 'user';
+}
 
 let saveTimer = null;
 function persistAccounts() {
@@ -95,9 +99,9 @@ const server = http.createServer(async (req, res) => {
       if (pass.length < 4) return sendJSON(res, 400, { ok: false, error: 'Пароль минимум 4 символа' });
       if (accounts[user]) return sendJSON(res, 400, { ok: false, error: 'Такой аккаунт уже существует' });
       const salt = crypto.randomBytes(8).toString('hex');
-      accounts[user] = { salt, hash: hashPass(pass, salt), token: newToken(), chars: {} };
+      accounts[user] = { salt, hash: hashPass(pass, salt), token: newToken(), role: 'user', chars: {} };
       persistAccounts();
-      return sendJSON(res, 200, { ok: true, user, token: accounts[user].token });
+      return sendJSON(res, 200, { ok: true, user, token: accounts[user].token, role: 'user' });
     }
 
     if (p === '/api/login') {
@@ -107,7 +111,7 @@ const server = http.createServer(async (req, res) => {
       }
       acc.token = newToken();
       persistAccounts();
-      return sendJSON(res, 200, { ok: true, user: String(body.user).trim().toLowerCase(), token: acc.token });
+      return sendJSON(res, 200, { ok: true, user: String(body.user).trim().toLowerCase(), token: acc.token, role: acc.role || 'user' });
     }
 
     // Список дата-файлов монстров и NPC (data/monsters, data/npcs) и карт (data/maps) — для динамической загрузки.
@@ -133,6 +137,16 @@ const server = http.createServer(async (req, res) => {
     const acc = accounts[user];
     if (!acc || !body.token || body.token !== acc.token) {
       return sendJSON(res, 401, { ok: false, error: 'Нужно войти заново' });
+    }
+
+    // Кто вошёл: логин + роль (для обновлений старой сессии в браузере)
+    if (p === '/api/me') {
+      return sendJSON(res, 200, { ok: true, user, role: acc.role || 'user' });
+    }
+
+    // Админка (редактор) — только для админов
+    if (p.startsWith('/api/editor/') && acc.role !== 'admin') {
+      return sendJSON(res, 403, { ok: false, error: 'Недостаточно прав: нужен администратор' });
     }
 
     if (p === '/api/chars') {

@@ -17,6 +17,8 @@
   #btn-save { background: #2e6b34; border-color: #3f8f47; font-weight: 600; }
   #btn-save:hover { background: #38823f; }
   #login-box { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+  #login-form { display: flex; gap: 6px; align-items: center; }
+  #btn-logout { background: #5a2330; border-color: #7c3242; color: #ffb1a8; }
   #login-status { font-size: 12px; color: #9a92b8; }
   #login-status.ok { color: #7dff9e; }
 
@@ -121,9 +123,12 @@
   <a href="index.html" style="color:#8fd4ff; font-size:12px;">▶ Открыть игру</a>
   <div id="login-box">
     <span id="login-status">не входили</span>
-    <input id="login-user" placeholder="логин" size="8">
-    <input id="login-pass" placeholder="пароль" type="password" size="10">
-    <button id="btn-login">Войти</button>
+    <span id="login-form">
+      <input id="login-user" placeholder="логин" size="8">
+      <input id="login-pass" placeholder="пароль" type="password" size="10">
+      <button id="btn-login">Войти</button>
+    </span>
+    <button id="btn-logout" style="display:none;" title="Выйти из аккаунта">Выйти</button>
   </div>
 </div>
 

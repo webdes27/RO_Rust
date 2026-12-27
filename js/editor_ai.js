@@ -22,7 +22,7 @@ const AiTab = {
 
   // ---------- Запрос к LLM через серверный прокси ----------
   async askAI(prompt, system, maxTokens) {
-    if (!Editor.session) throw new Error('Сначала войдите в редакторе (справа вверху)');
+    if (!Editor.requireAdmin()) throw new Error('Недостаточно прав: нужен вход под администратором');
     const res = await fetch('/api/editor/ai', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user: Editor.session.user, token: Editor.session.token, prompt, system, maxTokens }),
@@ -193,7 +193,7 @@ const AiTab = {
   async saveSheet() {
     const spec = this.last;
     if (!spec) return;
-    if (!Editor.session) return Editor.status('Сначала войдите в редакторе');
+    if (!Editor.requireAdmin()) return;
     const btn = document.getElementById('ai-btn-save');
     btn.disabled = true;
     try {

@@ -338,7 +338,7 @@ const Content = {
   async save() {
     const c = this.cur();
     if (!c) return;
-    if (!Editor.session) return Editor.status('Сначала войдите в редакторе (справа вверху)');
+    if (!Editor.requireAdmin()) return;
     const id = String(c.id || '').trim().toLowerCase();
     if (!/^[a-z0-9_]{2,20}$/.test(id)) return Editor.status('Некорректный id: 2-20 символов, латиница/цифры/_');
     c.id = id;

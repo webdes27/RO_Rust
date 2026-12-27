@@ -40,7 +40,10 @@ const Editor = {
     // сессия из игры (если входили)
     try {
       const s = JSON.parse(localStorage.getItem('ro_session') || 'null');
-      if (s && s.user && s.token) this.setSession(s);
+      if (s && s.user && s.token) {
+        this.setSession(s);
+        if (!s.role) this.refreshRole(); // старая сессия без роли — уточняем на сервере
+      }
     } catch {}
 
     await GameData.loadAll();
@@ -76,8 +79,48 @@ const Editor = {
   setSession(s) {
     this.session = s;
     const el = document.getElementById('login-status');
-    el.textContent = `✓ ${s.user}`;
+    const roleTxt = s.role === 'admin' ? 'админ' : s.role === 'user' ? 'игрок' : 'роль уточняется…';
+    el.textContent = `✓ ${s.user} (${roleTxt})`;
     el.className = 'ok';
+    // После входа скрываем поля логина и показываем кнопку выхода
+    const form = document.getElementById('login-form');
+    const out = document.getElementById('btn-logout');
+    if (form) form.style.display = 'none';
+    if (out) out.style.display = '';
+    if (s.role && s.role !== 'admin') {
+      this.status(`Вы вошли как «${s.user}» — это обычный игрок. Сохранение в редакторе доступно только администраторам.`);
+    }
+  },
+
+  // Уточнение роли для старой сессии (без поля role)
+  async refreshRole() {
+    if (!this.session) return;
+    try {
+      const res = await fetch('/api/me', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user: this.session.user, token: this.session.token }),
+      });
+      const j = await res.json();
+      if (j.ok && j.role) {
+        this.session.role = j.role;
+        localStorage.setItem('ro_session', JSON.stringify(this.session));
+        this.setSession(this.session);
+      }
+    } catch { /* сервер недоступен — роля нет, сохранение будет отклонено */ }
+  },
+
+  isAdmin() { return !!(this.session && this.session.role === 'admin'); },
+
+  // Единая проверка перед операциями редактора: вход + права админа
+  requireAdmin() {
+    if (!this.session) { this.status('Сначала войдите (справа вверху) — сервер требует токен'); return false; }
+    if (!this.isAdmin()) { this.status('Недостаточно прав: нужен вход под администратором'); return false; }
+    return true;
+  },
+
+  logout() {
+    localStorage.removeItem('ro_session');
+    location.reload();
   },
 
   async login() {
@@ -91,8 +134,10 @@ const Editor = {
       });
       const data = await res.json();
       if (!data.ok) return this.status('Ошибка входа: ' + (data.error || ''));
-      this.setSession({ user: data.user, token: data.token });
-      this.status('Вход выполнен — сохранение доступно');
+      const session = { user: data.user, token: data.token, role: data.role || 'user' };
+      localStorage.setItem('ro_session', JSON.stringify(session));
+      this.setSession(session);
+      this.status(session.role === 'admin' ? 'Вход выполнен — вы администратор, сохранение доступно' : 'Вход выполнен (обычный игрок) — сохранение недоступно');
     } catch { this.status('Сервер недоступен'); }
   },
 
@@ -232,6 +277,7 @@ const Editor = {
 
   wireTopbar() {
     document.getElementById('btn-login').addEventListener('click', () => this.login());
+    document.getElementById('btn-logout').addEventListener('click', () => this.logout());
     document.getElementById('btn-save').addEventListener('click', () => this.save());
     document.getElementById('btn-new').addEventListener('click', () => this.newMap());
     document.getElementById('map-select').addEventListener('change', (e) => this.loadMap(e.target.value));
@@ -571,7 +617,7 @@ const Editor = {
 
   // ---------- Сохранение ----------
   async save() {
-    if (!this.session) { this.status('Сначала войдите (справа вверху) — сервер требует токен'); return; }
+    if (!this.requireAdmin()) return;
     const id = String(this.mapMeta.id || this.mapId || '').trim().toLowerCase();
     if (!/^[a-z0-9_]{2,20}$/.test(id)) { this.status('Некорректный id карты: 2-20 символов, латиница/цифры/_'); return; }
     this.mapMeta.id = id;

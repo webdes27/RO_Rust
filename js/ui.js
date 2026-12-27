@@ -29,9 +29,16 @@ const UI = {
 
     // авто-вход по сохранённой сессии
     if (session) {
-      Net.api('/api/chars', { user: session.user, token: session.token }).then(res => {
-        if (res.ok) this.showCharPanel(session, res.chars);
-      }).catch(() => {});
+      const refresh = session.role ? Promise.resolve(session) : Net.api('/api/me', { user: session.user, token: session.token })
+        .then(me => {
+          if (me.ok) { session.role = me.role; this.saveSession(session); }
+          return session;
+        }).catch(() => session);
+      refresh.then(sess => {
+        Net.api('/api/chars', { user: sess.user, token: sess.token }).then(res => {
+          if (res.ok) this.showCharPanel(sess, res.chars);
+        }).catch(() => {});
+      });
     }
   },
 
@@ -54,7 +61,7 @@ const UI = {
     try {
       const res = await Net.api('/api/login', { user, pass });
       if (!res.ok) return this.lobbyError(res.error);
-      const session = { user: res.user, token: res.token };
+      const session = { user: res.user, token: res.token, role: res.role || 'user' };
       this.saveSession(session);
       const charsRes = await Net.api('/api/chars', { user: session.user, token: session.token });
       this.showCharPanel(session, charsRes.chars || []);
@@ -69,7 +76,7 @@ const UI = {
     try {
       const res = await Net.api('/api/register', { user, pass });
       if (!res.ok) return this.lobbyError(res.error);
-      const session = { user: res.user, token: res.token };
+      const session = { user: res.user, token: res.token, role: res.role || 'user' };
       this.saveSession(session);
       this.showCharPanel(session, []);
     } catch {
@@ -86,7 +93,8 @@ const UI = {
     this.session = session;
     document.getElementById('lobby-auth').classList.add('hidden');
     document.getElementById('lobby-chars').classList.remove('hidden');
-    document.getElementById('lobby-account').textContent = `— ${session.user}`;
+    const roleBadge = session.role === 'admin' ? ' · администратор' : '';
+    document.getElementById('lobby-account').textContent = `— ${session.user}${roleBadge}`;
     this.renderCharList(chars);
   },
 
