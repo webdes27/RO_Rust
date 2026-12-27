@@ -263,14 +263,15 @@ const Editor = {
   },
 
   // ---------- Инструменты и верхняя панель ----------
+  setTool(name) {
+    this.tool = name;
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === name));
+    document.getElementById('node-type-box').style.display = name === 'node' ? '' : 'none';
+  },
+
   wireTools() {
     document.querySelectorAll('.tool-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.tool = btn.dataset.tool;
-        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('node-type-box').style.display = this.tool === 'node' ? '' : 'none';
-      });
+      btn.addEventListener('click', () => this.setTool(btn.dataset.tool));
     });
     document.getElementById('node-type').addEventListener('change', (e) => { this.nodeType = e.target.value; });
   },
@@ -315,10 +316,28 @@ const Editor = {
       this.applyTool(tx, ty);
     });
     cv.addEventListener('mousemove', (e) => {
-      if (!this.painting) return;
       const { tx, ty } = pos(e);
-      if (this.tool === 'brush') this.paintTile(tx, ty);
-      else if (this.dragging) this.applyDrag(tx, ty);
+      if (this.painting) {
+        if (this.tool === 'brush') this.paintTile(tx, ty);
+        else if (this.dragging) this.applyDrag(tx, ty);
+        return;
+      }
+      // При инструменте «Выбор» показываем, что под курсором объект (его можно взять/двигать)
+      if (this.tool === 'select') {
+        cv.style.cursor = (tx >= 0 && ty >= 0 && tx < 64 && ty < 64 && this.objectIndexAt(tx, ty)) ? 'move' : '';
+      } else if (cv.style.cursor) cv.style.cursor = '';
+    });
+    // Двойной клик по объекту — выбрать его любым инструментом
+    cv.addEventListener('dblclick', (e) => {
+      const { tx, ty } = pos(e);
+      if (tx < 0 || ty < 0 || tx >= 64 || ty >= 64) return;
+      const hit = this.objectIndexAt(tx, ty);
+      if (!hit) return;
+      this.setTool('select');
+      this.selected = { kind: hit.kind, idx: hit.idx };
+      this.draw(); this.renderInspector();
+      const names = { portal: 'Портал', npc: 'NPC', node: 'Ресурс' };
+      this.status(`Выбрано: ${names[hit.kind] || hit.kind} — исправляйте поля справа, двигайте мышью, Del — удалить`);
     });
     window.addEventListener('mouseup', () => { this.painting = false; this.dragging = null; });
   },
@@ -328,8 +347,12 @@ const Editor = {
       case 'brush': this.paintTile(tx, ty); break;
       case 'bucket': this.floodFill(tx, ty); break;
       case 'portal': {
-        this.portals.push({ tx, ty, to: 'payon', label: 'Карта' });
-        this.selected = { kind: 'portal', idx: this.portals.length - 1 };
+        const near = this.portalIndexAt(tx, ty);
+        if (near >= 0) { this.selected = { kind: 'portal', idx: near }; } // клик по существующему — выбрать, не дублировать
+        else {
+          this.portals.push({ tx, ty, to: 'payon', label: 'Карта' });
+          this.selected = { kind: 'portal', idx: this.portals.length - 1 };
+        }
         this.draw(); this.renderInspector();
         break;
       }
@@ -357,12 +380,8 @@ const Editor = {
       }
       case 'spawn': this.spawn = { tx, ty }; this.draw(); this.status('Точка спавна перенесена'); break;
       case 'select': {
-        const pi = this.portalIndexAt(tx, ty);
-        const ni = this.npcIndexAt(tx, ty);
-        const ni2 = this.nodeIndexAt(tx, ty);
-        if (pi >= 0) { this.selected = { kind: 'portal', idx: pi }; this.dragging = { kind: 'portal', idx: pi }; }
-        else if (ni >= 0) { this.selected = { kind: 'npc', idx: ni }; this.dragging = { kind: 'npc', idx: ni }; }
-        else if (ni2 >= 0) { this.selected = { kind: 'node', idx: ni2 }; this.dragging = { kind: 'node', idx: ni2 }; }
+        const hit = this.objectIndexAt(tx, ty);
+        if (hit) { this.selected = { kind: hit.kind, idx: hit.idx }; this.dragging = { kind: hit.kind, idx: hit.idx }; }
         else this.selected = null;
         this.draw(); this.renderInspector();
         break;
@@ -412,6 +431,17 @@ const Editor = {
 
   portalIndexAt(tx, ty) {
     return this.portals.findIndex(p => Math.abs(p.tx - tx) <= 1 && Math.abs(p.ty - ty) <= 1);
+  },
+
+  // Любой объект под курсором: портал → NPC → ресурс (порталы важнее: они крупнее)
+  objectIndexAt(tx, ty) {
+    const pi = this.portalIndexAt(tx, ty);
+    if (pi >= 0) return { kind: 'portal', idx: pi };
+    const ni = this.npcIndexAt(tx, ty);
+    if (ni >= 0) return { kind: 'npc', idx: ni };
+    const nd = this.nodeIndexAt(tx, ty);
+    if (nd >= 0) return { kind: 'node', idx: nd };
+    return null;
   },
 
   npcIndexAt(tx, ty) {
